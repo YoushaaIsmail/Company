@@ -1,0 +1,169 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}حذف {{ driver.fullname }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-trash"></i>
+        حذف السائق
+    </h1>
+    <a href="{% url 'app:driver_detail' driver.pk %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة إلى التفاصيل
+    </a>
+</div>
+
+<div class="card" style="max-width: 600px; margin: 0 auto; border-color: #dc3545;">
+    <div class="card-header" style="border-bottom-color: #dc3545;">
+        <h2 style="color: #dc3545;">
+            <i class="fas fa-exclamation-triangle"></i>
+            تأكيد الحذف
+        </h2>
+    </div>
+    
+    <div style="text-align: center; padding: 20px;">
+        <i class="fas fa-user" style="font-size: 64px; color: #dc3545; margin-bottom: 20px;"></i>
+        
+        <h3 style="margin-bottom: 10px;">هل أنت متأكد من حذف هذا السائق؟</h3>
+        <p style="color: #666; margin-bottom: 20px;">
+            <strong>{{ driver.fullname }}</strong> (رقم الهوية: {{ driver.idNumber }})
+        </p>
+        
+        {% if has_cars or has_waybills %}
+        <div class="message warning" style="text-align: right; margin-bottom: 30px;">
+            <i class="fas fa-info-circle"></i>
+            <strong>تحذير:</strong> هذا السائق لديه سجلات مرتبطة ستتأثر أيضاً:
+            <ul style="margin-top: 10px; margin-right: 20px;">
+                {% if has_cars %}
+                <li>{{ total_cars }} سيارة مسندة لهذا السائق سيتم إلغاء إسنادها</li>
+                {% endif %}
+                {% if has_waybills %}
+                <li>{{ total_waybills }} تذكرة شحن مرتبطة بهذا السائق</li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+        
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <a href="{% url 'app:driver_detail' driver.pk %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i>
+                    إلغاء
+                </a>
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-trash"></i>
+                    نعم، حذف السائق
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    .message.warning {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeeba;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: right;
+    }
+    
+    .message.warning i {
+        color: #856404;
+        margin-left: 8px;
+        margin-right: 0;
+    }
+    
+    .message.warning ul {
+        list-style-type: disc;
+        padding-right: 20px;
+        padding-left: 0;
+    }
+    
+    .message.warning li {
+        margin-bottom: 5px;
+        color: #856404;
+    }
+    
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+    }
+    
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background: #c82333;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3);
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #5a6268;
+        transform: translateY(-2px);
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .page-header .btn {
+            width: 100%;
+        }
+        
+        .card {
+            margin: 0 10px;
+        }
+        
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}

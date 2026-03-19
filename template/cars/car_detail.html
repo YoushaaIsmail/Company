@@ -1,0 +1,287 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}{{ car.kind }} - {{ car.IDCar }} - تفاصيل السيارة{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-car"></i>
+        {{ car.kind }} - {{ car.IDCar }}
+    </h1>
+    <div class="action-group">
+        <a href="{% url 'app:car_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة إلى القائمة
+        </a>
+        <a href="{% url 'app:car_update' car.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:assign_driver' car.pk %}" class="btn btn-primary">
+            <i class="fas fa-user-plus"></i>
+            تعيين سائق
+        </a>
+        <a href="{% url 'app:car_delete' car.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-tag"></i> نوع السيارة</h3>
+        <div class="number" style="font-size: 20px;">{{ car.kind }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-id-card"></i> رقم اللوحة</h3>
+        <div class="number" style="font-size: 20px;">{{ car.IDCar }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-user"></i> حالة السائق</h3>
+        <div class="number" style="font-size: 20px;">
+            {% if driver %}
+            <span class="badge badge-success">معين</span>
+            {% else %}
+            <span class="badge badge-warning">متاح</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-truck"></i> تذاكر صادرة</h3>
+        <div class="number">{{ total_waybills_out }}</div>
+    </div>
+</div>
+
+<div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- معلومات السائق -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-user"></i>
+                السائق المسند
+            </h2>
+            {% if not driver %}
+            <a href="{% url 'app:assign_driver' car.pk %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-user-plus"></i>
+                تعيين سائق
+            </a>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if driver %}
+            <table>
+                <tr>
+                    <th style="width: 120px;">الاسم الكامل:</th>
+                    <td>
+                        <a href="{% url 'app:driver_detail' driver.pk %}" style="color: #dc3545; text-decoration: none;">
+                            <strong>{{ driver.fullname }}</strong>
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <th>رقم الهوية:</th>
+                    <td>{{ driver.idNumber }}</td>
+                </tr>
+                <tr>
+                    <th>الجنسية:</th>
+                    <td>{{ driver.Nationality }}</td>
+                </tr>
+                <tr>
+                    <th>رقم الهاتف:</th>
+                    <td>{{ driver.phone }}</td>
+                </tr>
+            </table>
+            <div style="margin-top: 20px; text-align: center;">
+                <a href="{% url 'app:assign_driver' car.pk %}" class="btn btn-warning btn-sm">
+                    <i class="fas fa-exchange-alt"></i>
+                    تغيير السائق
+                </a>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-user-slash"></i>
+                <p>لا يوجد سائق معين لهذه السيارة</p>
+                <a href="{% url 'app:assign_driver' car.pk %}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-user-plus"></i>
+                    تعيين سائق
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- أحدث تذاكر الشحن الصادرة -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-file-export"></i>
+                أحدث تذاكر الشحن الصادرة
+            </h2>
+            <span class="badge badge-info">{{ total_waybills_out }} إجمالي</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرقم</th>
+                        <th>من/إلى</th>
+                        <th>الشركة</th>
+                        <th>السائق</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waybill in waybills_out %}
+                    <tr>
+                        <td>#{{ waybill.id }}</td>
+                        <td>{{ waybill.fromCity.name }} ← {{ waybill.toCity.name }}</td>
+                        <td>{{ waybill.Comapny.name }}</td>
+                        <td>{{ waybill.fullnameDriver }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <i class="fas fa-file-export"></i>
+                                <p>لا توجد تذاكر شحن صادرة لهذه السيارة</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    .action-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .badge-success {
+        background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        color: #333;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    table th {
+        text-align: right;
+        padding: 12px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    
+    table td {
+        text-align: right;
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: #555;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 30px;
+        color: #999;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: #ddd;
+    }
+    
+    .btn-sm {
+        padding: 8px 15px;
+        font-size: 13px;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .action-group {
+            width: 100%;
+            flex-direction: column;
+        }
+        
+        .action-group .btn {
+            width: 100%;
+        }
+        
+        .row {
+            grid-template-columns: 1fr !important;
+        }
+        
+        table {
+            font-size: 13px;
+        }
+        
+        table th, table td {
+            padding: 8px;
+        }
+    }
+</style>
+{% endblock %}

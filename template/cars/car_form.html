@@ -1,0 +1,244 @@
+<!-- directions: make in arabic -->
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-{% if car %}edit{% else %}plus-circle{% endif %}"></i>
+        {{ title }}
+    </h1>
+    <a href="{% url 'app:car_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة إلى القائمة
+    </a>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-car"></i>
+            معلومات السيارة
+        </h2>
+    </div>
+    
+    <form method="post" novalidate>
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+        <div class="message error">
+            <i class="fas fa-exclamation-circle"></i>
+            {% for error in form.non_field_errors %}
+                {{ error }}
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <!-- نوع السيارة -->
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    نوع السيارة <span style="color: #dc3545;">*</span>
+                </label>
+                {{ form.kind }}
+                {% if form.kind.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.kind.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small style="color: #999;">مثال: شاحنة، فان، مقطورة</small>
+            </div>
+            
+            <!-- رقم السيارة/اللوحة -->
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    رقم السيارة/اللوحة <span style="color: #dc3545;">*</span>
+                </label>
+                {{ form.IDCar }}
+                {% if form.IDCar.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.IDCar.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small style="color: #999;">معرف فريد أو رقم اللوحة</small>
+            </div>
+            
+            <!-- السائق المسند -->
+            <div style="margin-bottom: 20px; grid-column: span 2;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    السائق المسند
+                </label>
+                {{ form.hisdriver }}
+                {% if form.hisdriver.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.hisdriver.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small style="color: #999; display: flex; align-items: center; gap: 5px;">
+                    <i class="fas fa-info-circle" style="color: #17a2b8;"></i>
+                    {% if available_drivers is not None %}
+                        {{ available_drivers }} من أصل {{ total_drivers }} سائق متاح
+                    {% endif %}
+                    يمكنك تعيين/إلغاء تعيين السائق لاحقاً
+                </small>
+            </div>
+        </div>
+        
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;">
+        
+        <div style="display: flex; gap: 10px; justify-content: flex-start;">
+            <a href="{% url 'app:car_list' %}" class="btn btn-secondary">
+                <i class="fas fa-times"></i>
+                إلغاء
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-{% if car %}save{% else %}plus-circle{% endif %}"></i>
+                {% if car %}تحديث{% else %}إنشاء{% endif %} السيارة
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // إضافة تنسيق لحقول الإدخال
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputs = document.querySelectorAll('input[type="text"], select');
+        inputs.forEach(input => {
+            input.style.width = '100%';
+            input.style.padding = '10px';
+            input.style.border = '1px solid #ddd';
+            input.style.borderRadius = '5px';
+            input.style.fontSize = '14px';
+            input.style.transition = 'border-color 0.3s';
+            input.style.textAlign = 'right';
+            
+            input.addEventListener('focus', function() {
+                this.style.borderColor = '#dc3545';
+                this.style.outline = 'none';
+            });
+            
+            input.addEventListener('blur', function() {
+                this.style.borderColor = '#ddd';
+            });
+        });
+
+        // تنسيق خاص لحقل اختيار السائق
+        const selectInput = document.querySelector('select');
+        if (selectInput) {
+            selectInput.style.backgroundColor = '#fafafa';
+            selectInput.style.cursor = 'pointer';
+        }
+    });
+</script>
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    label {
+        display: block;
+        margin-bottom: 5px;
+        color: #555;
+        font-weight: 500;
+        text-align: right;
+    }
+    
+    label i {
+        margin-left: 5px;
+        margin-right: 0;
+    }
+    
+    small {
+        display: block;
+        text-align: right;
+        color: #999;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+    
+    small i {
+        color: #17a2b8;
+    }
+    
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #5a6268;
+        transform: translateY(-2px);
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .page-header .btn {
+            width: 100%;
+        }
+        
+        form > div {
+            grid-template-columns: 1fr !important;
+        }
+        
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}

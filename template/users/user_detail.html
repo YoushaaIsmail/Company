@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ viewed_user.username }} - User Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-user-circle"></i>
+        {{ viewed_user.username }}
+        <small style="font-size: 14px; color: #999;">
+            {% if viewed_user.is_admin %}(Admin){% else %}(User){% endif %}
+        </small>
+    </h1>
+    <div class="action-group">
+        <a href="{% url 'app:user_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to List
+        </a>
+        <a href="{% url 'app:user_update' viewed_user.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i> Edit
+        </a>
+        {% if viewed_user != request.user %}
+        <a href="{% url 'app:user_toggle_active' viewed_user.pk %}" class="btn btn-info">
+            <i class="fas fa-{% if viewed_user.is_active %}ban{% else %}check-circle{% endif %}"></i>
+            {% if viewed_user.is_active %}Deactivate{% else %}Activate{% endif %}
+        </a>
+        <a href="{% url 'app:user_toggle_admin' viewed_user.pk %}" class="btn btn-primary">
+            <i class="fas fa-user-shield"></i>
+            {% if viewed_user.is_admin %}Remove Admin{% else %}Make Admin{% endif %}
+        </a>
+        <a href="{% url 'app:user_delete' viewed_user.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i> Delete
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-id-card"></i> Username</h3>
+        <div class="number" style="font-size: 20px;">{{ viewed_user.username }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-envelope"></i> Email</h3>
+        <div class="number" style="font-size: 20px;">{{ viewed_user.email|default:"Not provided" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-user"></i> Full Name</h3>
+        <div class="number" style="font-size: 20px;">{{ viewed_user.first_name }} {{ viewed_user.last_name }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-calendar-alt"></i> Date Joined</h3>
+        <div class="number" style="font-size: 16px;">{{ viewed_user.date_joined|date:"Y-m-d H:i" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock"></i> Last Login</h3>
+        <div class="number" style="font-size: 16px;">{{ viewed_user.last_login|date:"Y-m-d H:i"|default:"Never" }}</div>
+    </div>
+</div>
+
+<div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- User Details Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-info-circle"></i> Account Details</h2>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <tr>
+                    <th style="width: 150px;">Status:</th>
+                    <td>
+                        {% if viewed_user.is_active %}
+                        <span class="badge badge-success">Active</span>
+                        {% else %}
+                        <span class="badge badge-danger">Inactive</span>
+                        {% endif %}
+                        
+                        {% if viewed_user.is_admin %}
+                        <span class="badge badge-primary">Administrator</span>
+                        {% endif %}
+                        
+                        {% if viewed_user.is_staff %}
+                        <span class="badge badge-info">Staff</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Permissions:</th>
+                    <td>
+                        {% if viewed_user.is_admin %}
+                        <i class="fas fa-check-circle text-success"></i> Full admin access<br>
+                        <i class="fas fa-check-circle text-success"></i> Can manage users<br>
+                        <i class="fas fa-check-circle text-success"></i> Can create/edit/delete all records
+                        {% else %}
+                        <i class="fas fa-minus-circle text-muted"></i> Regular user access<br>
+                        <i class="fas fa-minus-circle text-muted"></i> Can only view and create waybills
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Statistics Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-chart-bar"></i> User Statistics</h2>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <tr>
+                    <th>Waybills Created:</th>
+                    <td><span class="badge badge-primary">{{ waybills_created }}</span></td>
+                </tr>
+                <tr>
+                    <th>Out Waybills Created:</th>
+                    <td><span class="badge badge-info">{{ waybills_out_created }}</span></td>
+                </tr>
+                <tr>
+                    <th>Total Waybills:</th>
+                    <td><span class="badge badge-success">{{ total_waybills }}</span></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-history"></i> Recent Activity</h2>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>ID</th>
+                    <th>Details</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for waybill in recent_waybills %}
+                <tr>
+                    <td><span class="badge badge-primary">Waybill</span></td>
+                    <td>#{{ waybill.id }}</td>
+                    <td>{{ waybill.Category }} - {{ waybill.fromCity.name }} → {{ waybill.toCity.name }}</td>
+                    <td>{{ waybill.created_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% endfor %}
+                
+                {% for waybill in recent_waybills_out %}
+                <tr>
+                    <td><span class="badge badge-info">Out Waybill</span></td>
+                    <td>#{{ waybill.id }}</td>
+                    <td>{{ waybill.Category }} - {{ waybill.fromCity.name }} → {{ waybill.toCity.name }}</td>
+                    <td>{{ waybill.created_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% endfor %}
+                
+                {% if not recent_waybills and not recent_waybills_out %}
+                <tr>
+                    <td colspan="4">
+                        <div class="empty-state">
+                            <i class="fas fa-history"></i>
+                            <p>No recent activity</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

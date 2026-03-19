@@ -1,0 +1,927 @@
+<!-- directions: make in arabic -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}نظام تذاكر الشاحنات{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+            background: #f5f5f5;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(220, 53, 69, 0.3);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-brand h1 {
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        .nav-brand i {
+            font-size: 24px;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+            margin-right: 20px;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .nav-link i {
+            font-size: 16px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-info span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 20px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            color: #333;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(220, 53, 69, 0.15);
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-card .number {
+            color: #333;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .card-header h2 {
+            color: #333;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .card-header h2 i {
+            color: #dc3545;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: right;
+            padding: 12px;
+            background: #f8f9fa;
+            color: #666;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            color: #555;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-primary {
+            background: #ffe6e6;
+            color: #dc3545;
+        }
+
+        .badge-success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .badge-info {
+            background: #e0f7fa;
+            color: #0097a7;
+        }
+
+        .action-group {
+            display: flex;
+            gap: 5px;
+        }
+
+        .messages {
+            margin-bottom: 20px;
+        }
+
+        .message {
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 20px;
+        }
+
+        .page-item {
+            list-style: none;
+        }
+
+        .page-link {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            color: #dc3545;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .page-link:hover {
+            background: #dc3545;
+            color: white;
+            border-color: #dc3545;
+        }
+
+        .page-item.active .page-link {
+            background: #dc3545;
+            color: white;
+            border-color: #dc3545;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #dc3545;
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #ddd;
+            margin-top: 50px;
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 10px;
+                padding: 1rem;
+            }
+
+            .nav-menu {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .user-info {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .page-header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* RTL specific adjustments */
+        .nav-links {
+            margin-right: 20px;
+            margin-left: 0;
+        }
+
+        .action-group {
+            justify-content: flex-start;
+        }
+
+        th {
+            text-align: right;
+        }
+
+        .dropdown-menu {
+            left: 0;
+            right: auto;
+        }
+
+        @media (min-width: 769px) {
+            .dropdown-menu {
+                left: 0;
+                right: auto;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{% static 'Icon.jpg' %}" alt="نظام تذاكر الشاحنات"
+                style="height: 40px; width: auto; border-radius: 5px;">
+           
+        </div>
+
+        <div class="nav-menu">
+            <div class="nav-links">
+                <a href="{% url 'app:admin_dashboard' %}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i>
+                    لوحة التحكم
+                </a>
+
+                <!-- قائمة السيارات والسائقين -->
+                <div class="dropdown" style="position: relative; display: inline-block;">
+                    <a href="#" class="nav-link dropdown-toggle" id="vehiclesDropdown"
+                        onclick="toggleDropdown(event, 'vehiclesDropdownMenu')"
+                        style="display: flex; align-items: center; gap: 5px;">
+                        <i class="fas fa-truck"></i>
+                        السيارات والسائقين
+                        <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="dropdown-menu" id="vehiclesDropdownMenu"
+                        style="display: none; position: absolute; background: white; min-width: 250px; box-shadow: 0 8px 16px rgba(0,0,0,0.2); border-radius: 5px; z-index: 1000; top: 100%; left: 0; margin-top: 5px;">
+                        <a href="{% url 'app:car_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-car" style="color: #dc3545; width: 20px;"></i>
+                            <div>
+                                <strong>السيارات</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">السيارات المسجلة</small>
+                            </div>
+                        </a>
+                        <a href="{% url 'app:driver_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; transition: background 0.3s;">
+                            <i class="fas fa-users" style="color: #17a2b8; width: 20px;"></i>
+                            <div>
+                                <strong>السائقين</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">السائقين المسجلين</small>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- قائمة الشركات والمدن -->
+                <div class="dropdown" style="position: relative; display: inline-block;">
+                    <a href="#" class="nav-link dropdown-toggle" id="companiesDropdown"
+                        onclick="toggleDropdown(event, 'companiesDropdownMenu1')"
+                        style="display: flex; align-items: center; gap: 5px;">
+                        <i class="fas fa-tools"></i>
+                       و الشراء الصيانة 
+                        <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="dropdown-menu" id="companiesDropdownMenu1"
+                        style="display: none; position: absolute; background: white; min-width: 250px; box-shadow: 0 8px 16px rgba(0,0,0,0.2); border-radius: 5px; z-index: 1000; top: 100%; left: 0; margin-top: 5px;">
+                        <a href="{% url 'app:equipmenttype_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-building" style="color: #dc3545; width: 20px;"></i>
+                            <div>
+                                <strong>أنواع قطع الغيار</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">الشركات المسجلة</small>
+                            </div>
+                        </a>
+                        <a href="{% url 'app:equipment_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-tractor" style="color: #28a745; width: 20px;"></i>
+                            <div>
+                                <strong>قطع الغيار</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">إدارة المعدات
+                                    والآليات</small>
+                            </div>
+                        </a>
+                        <a href="{% url 'app:partcar_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-car-side" style="color: #17a2b8; width: 20px;"></i>
+                            <div>
+                                <strong>أجزاء السيارات</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">إدارة قطع الغيار</small>
+                            </div>
+                        </a>
+
+                        <a href="{% url 'app:maintenance_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-tools" style="color: #dc3545; width: 20px;"></i>
+                            <div>
+                                <strong>سجلات الصيانة</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">إدارة سجلات الصيانة</small>
+                            </div>
+                        </a>
+                        <a href="{% url 'app:maintenance_report' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; transition: background 0.3s;">
+                            <i class="fas fa-chart-bar" style="color: #17a2b8; width: 20px;"></i>
+                            <div>
+                                <strong>تقرير الصيانة</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">إحصائيات وتقارير</small>
+                            </div>
+                        </a>
+
+                        <a href="{% url 'app:shop_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-store" style="color: #28a745; width: 20px;"></i>
+                            <div>
+                                <strong>متاجر</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">إدارة ورش الصيانة</small>
+                            </div>
+                        </a>
+
+                            <a href="{% url 'app:orderbuy_list' %}" class="dropdown-item"
+        style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+        <i class="fas fa-shopping-cart" style="color: #28a745; width: 20px;"></i>
+        <div>
+            <strong>طلبات الشراء</strong>
+            <small style="display: block; color: #666; font-size: 12px;">إدارة مشتريات الورش</small>
+        </div>
+    </a>
+    <a href="{% url 'app:equipment_inventory' %}" class="dropdown-item"
+        style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; transition: background 0.3s;">
+        <i class="fas fa-chart-bar" style="color: #17a2b8; width: 20px;"></i>
+        <div>
+            <strong>تقرير المشتريات</strong>
+            <small style="display: block; color: #666; font-size: 12px;">إحصائيات وتقارير</small>
+        </div>
+    </a>
+    <a href="{% url 'app:maintenance_reminder' %}" class="dropdown-item"
+        style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; transition: background 0.3s;">
+        <i class="fas fa-chart-bar" style="color: #17a2b8; width: 20px;"></i>
+        <div>
+            <strong>تذكير بالصيانة</strong>
+            <small style="display: block; color: #666; font-size: 12px;">إحصائيات وتقارير</small>
+        </div>
+    </a>
+                    </div>
+                </div>
+
+                <div class="dropdown" style="position: relative; display: inline-block;">
+                    <a href="#" class="nav-link dropdown-toggle" id="companiesDropdown"
+                        onclick="toggleDropdown(event, 'companiesDropdownMenu')"
+                        style="display: flex; align-items: center; gap: 5px;">
+                        <i class="fas fa-building"></i>
+                        الشركات والمدن
+                        <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="dropdown-menu" id="companiesDropdownMenu"
+                        style="display: none; position: absolute; background: white; min-width: 250px; box-shadow: 0 8px 16px rgba(0,0,0,0.2); border-radius: 5px; z-index: 1000; top: 100%; left: 0; margin-top: 5px;">
+                        <a href="{% url 'app:company_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-building" style="color: #dc3545; width: 20px;"></i>
+                            <div>
+                                <strong>الشركات</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">الشركات المسجلة</small>
+                            </div>
+                        </a>
+                        <a href="{% url 'app:city_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; transition: background 0.3s;">
+                            <i class="fas fa-city" style="color: #17a2b8; width: 20px;"></i>
+                            <div>
+                                <strong>المدن</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">المدن التي تخدمها</small>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+
+
+
+                <!-- قائمة تذاكر الشحن المنسدلة -->
+                <div class="dropdown" style="position: relative; display: inline-block;">
+                    <a href="#" class="nav-link dropdown-toggle" id="waybillsDropdown"
+                        onclick="toggleDropdown(event, 'waybillsDropdownMenu')"
+                        style="display: flex; align-items: center; gap: 5px;">
+                        <i class="fas fa-file-invoice"></i>
+                        تذاكر الشحن
+                        <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="dropdown-menu" id="waybillsDropdownMenu"
+                        style="display: none; position: absolute; background: white; min-width: 250px; box-shadow: 0 8px 16px rgba(0,0,0,0.2); border-radius: 5px; z-index: 1000; top: 100%; left: 0; margin-top: 5px;">
+                        <a href="{% url 'app:waybill_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; border-bottom: 1px solid #eee; transition: background 0.3s;">
+                            <i class="fas fa-truck" style="color: #dc3545; width: 20px;"></i>
+                            <div>
+                                <strong>تذاكر الشحن</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">تذاكر الشحن العادية</small>
+                            </div>
+                        </a>
+                        <a href="{% url 'app:waybill_out_list' %}" class="dropdown-item"
+                            style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #333; text-decoration: none; transition: background 0.3s;">
+                            <i class="fas fa-file-export" style="color: #17a2b8; width: 20px;"></i>
+                            <div>
+                                <strong>تذاكر الشحن الخارجية</strong>
+                                <small style="display: block; color: #666; font-size: 12px;">تذاكر الشحن
+                                    الخارجية</small>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-info">
+                <a href="{% url 'app:user_profile' %}" class="nav-link">
+                    <span>
+                        <i class="fas fa-user-circle"></i>
+                        {{ request.user.username }}
+                    </span>
+                </a>
+                <a href="{% url 'app:admin_logout' %}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    تسجيل خروج
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- أضف هذا الجافاسكريبت لوظيفة القائمة المنسدلة -->
+    <script>
+        // تبديل القائمة المنسدلة عند النقر
+        function toggleDropdown(event, menuId) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const dropdownMenu = document.getElementById(menuId);
+            const chevronIcon = event.currentTarget.querySelector('.fa-chevron-down');
+
+            if (dropdownMenu.style.display === 'block') {
+                dropdownMenu.style.display = 'none';
+                chevronIcon.style.transform = 'rotate(0deg)';
+            } else {
+                // إغلاق أي قوائم مفتوحة أخرى أولاً
+                closeAllDropdowns();
+                dropdownMenu.style.display = 'block';
+                chevronIcon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // إغلاق جميع القوائم المنسدلة
+        function closeAllDropdowns() {
+            const dropdowns = document.querySelectorAll('.dropdown-menu');
+            const chevrons = document.querySelectorAll('.fa-chevron-down');
+
+            dropdowns.forEach(menu => {
+                menu.style.display = 'none';
+            });
+
+            chevrons.forEach(icon => {
+                icon.style.transform = 'rotate(0deg)';
+            });
+        }
+
+        // إغلاق القوائم عند النقر خارجها
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.dropdown')) {
+                closeAllDropdowns();
+            }
+        });
+
+        // منع إغلاق القائمة عند النقر داخلها
+        document.querySelectorAll('.dropdown-menu').forEach(menu => {
+            menu.addEventListener('click', function (event) {
+                event.stopPropagation();
+            });
+        });
+
+        // التعامل مع لوحة المفاتيح (مفتاح ESC) لإغلاق القائمة
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeAllDropdowns();
+            }
+        });
+    </script>
+
+    <!-- أضف هذا الـ CSS لتحسين شكل القائمة المنسدلة -->
+    <style>
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-toggle {
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+
+        .dropdown-toggle:hover {
+            opacity: 0.8;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            background: white;
+            min-width: 250px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            z-index: 1000;
+            top: 100%;
+            left: 0;
+            margin-top: 5px;
+            animation: slideDown 0.3s ease;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            color: #333;
+            text-decoration: none;
+            border-bottom: 1px solid #eee;
+            transition: background 0.3s;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover {
+            background: #f8f9fa !important;
+            transform: translateX(-5px);
+        }
+
+        .dropdown-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        .dropdown-item small {
+            display: block;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .fa-chevron-down {
+            transition: transform 0.3s ease;
+            font-size: 12px;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* تحسين الاستجابة للجوال */
+        @media (max-width: 768px) {
+            .dropdown {
+                width: 100%;
+            }
+
+            .dropdown-menu {
+                position: static !important;
+                width: 100%;
+                box-shadow: none !important;
+                margin-top: 10px;
+                background: rgba(255, 255, 255, 0.15) !important;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                animation: fadeIn 0.3s;
+            }
+
+            .dropdown-item {
+                color: white !important;
+            }
+
+            .dropdown-item small {
+                color: rgba(255, 255, 255, 0.9) !important;
+            }
+
+            .dropdown-item:hover {
+                background: rgba(255, 255, 255, 0.25) !important;
+                transform: none;
+            }
+
+            .fa-chevron-down {
+                color: white;
+            }
+        }
+
+        /* إضافة تأثير hover لأجهزة الكمبيوتر فقط */
+        @media (min-width: 769px) {
+            .dropdown:hover .dropdown-menu {
+                display: block !important;
+            }
+
+            .dropdown:hover .fa-chevron-down {
+                transform: rotate(180deg);
+            }
+        }
+
+        /* الحالة النشطة للقائمة المنسدلة */
+        .dropdown.active .dropdown-menu {
+            display: block;
+        }
+
+        .dropdown.active .fa-chevron-down {
+            transform: rotate(180deg);
+        }
+    </style>
+
+    <div class="container">
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="message {{ message.tags }}">
+                <i
+                    class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <div class="footer">
+        <p>&copy; {% now "Y" %} نظام تذاكر الشاحنات. جميع الحقوق محفوظة.</p>
+    </div>
+
+    <script>
+        // إخفاء الرسائل تلقائياً بعد 5 ثوانٍ
+        setTimeout(function () {
+            const messages = document.querySelectorAll('.message');
+            messages.forEach(function (message) {
+                message.style.transition = 'opacity 0.5s';
+                message.style.opacity = '0';
+                setTimeout(function () {
+                    message.remove();
+                }, 500);
+            });
+        }, 5000);
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

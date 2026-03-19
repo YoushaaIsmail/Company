@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-file-export"></i>
+        {{ title }}
+    </h1>
+    <div class="action-group">
+        <a href="{% url 'app:waybill_out_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i> العودة إلى القائمة
+        </a>
+        <a href="{% url 'app:waybill_out_update' waybill.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i> تعديل
+        </a>
+                <a href="{% url 'app:waybill_out_print_preview' waybill.pk %}" class="btn btn-info" target="_blank">
+            <i class="fas fa-eye"></i>
+            طباعة المسافة فقط
+        </a>
+        <a href="{% url 'app:waybill_out_delete' waybill.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i> حذف
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-info-circle"></i> معلومات التذكرة الصادرة #{{ waybill.id }}</h2>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table">
+                    <tr>
+                        <th>رقم أمر البيع:</th>
+                        <td>{{ waybill.SalesOrder }}</td>
+                    </tr>
+                    <tr>
+                        <th>مكتب المبيعات:</th>
+                        <td>{{ waybill.SalesOffice }}</td>
+                    </tr>
+                    <tr>
+                        <th>مدينة الانطلاق:</th>
+                        <td>{{ waybill.fromCity.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>مدينة الوصول:</th>
+                        <td>{{ waybill.toCity.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>الشركة:</th>
+                        <td>{{ waybill.Comapny.name }}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table">
+                    <tr>
+                        <th>اسم السائق:</th>
+                        <td>{{ waybill.fullnameDriver }}</td>
+                    </tr>
+                    <tr>
+                        <th>رقم هوية السائق:</th>
+                        <td>{{ waybill.idNumberDriver }}</td>
+                    </tr>
+                    <tr>
+                        <th>جنسية السائق:</th>
+                        <td>{{ waybill.NationalityDriver }}</td>
+                    </tr>
+                    <tr>
+                        <th>هاتف السائق:</th>
+                        <td>{{ waybill.phoneDriver }}</td>
+                    </tr>
+                    <tr>
+                        <th>نوع السيارة:</th>
+                        <td>{{ waybill.kindCar }}</td>
+                    </tr>
+                    <tr>
+                        <th>رقم السيارة:</th>
+                        <td>{{ waybill.IDCar }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <table class="table">
+                    <tr>
+                        <th>المسافة:</th>
+                        <td>{{ waybill.DistanceKM }} كم</td>
+                    </tr>
+                    <tr>
+                        <th>التكلفة:</th>
+                        <td>{{ waybill.Cost }} ريال</td>
+                    </tr>
+                    <tr>
+                        <th>التكلفة لكل كم:</th>
+                        <td>{% if waybill.DistanceKM > 0 %}{{ waybill.Cost|divisibleby:waybill.DistanceKM|floatformat:2 }} ريال/كم{% else %}-{% endif %}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table">
+                    <tr>
+                        <th>تاريخ الإنشاء:</th>
+                        <td>{{ waybill.created_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <th>تم الإنشاء بواسطة:</th>
+                        <td>{{ waybill.created_by.username }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        {% if waybill.DeliveryNots %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-sticky-note"></i> ملاحظات التسليم</h3>
+                    </div>
+                    <div class="card-body">
+                        {{ waybill.DeliveryNots|linebreaks }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if waybill.AdditionalService %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-concierge-bell"></i> خدمات إضافية</h3>
+                    </div>
+                    <div class="card-body">
+                        {{ waybill.AdditionalService|linebreaks }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- عرض المسار على الخريطة إذا كانت الإحداثيات موجودة -->
+{% if waybill.fromCity.latitude and waybill.fromCity.longitude and waybill.toCity.latitude and waybill.toCity.longitude %}
+<div class="card mt-4">
+    <div class="card-header">
+        <h2><i class="fas fa-map-marked-alt"></i> المسار على الخريطة</h2>
+    </div>
+    <div class="card-body text-center">
+        <a href="https://www.google.com/maps/dir/{{ waybill.fromCity.latitude }},{{ waybill.fromCity.longitude }}/{{ waybill.toCity.latitude }},{{ waybill.toCity.longitude }}" 
+           target="_blank" class="btn btn-primary">
+            <i class="fas fa-route"></i> عرض المسار على خرائط جوجل
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

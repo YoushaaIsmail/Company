@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}حذف طلب الشراء #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-trash"></i>
+        حذف طلب الشراء
+    </h1>
+    <a href="{% url 'app:orderbuy_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة للقائمة
+    </a>
+</div>
+
+<div class="card" style="max-width: 550px; margin: 0 auto;">
+    <div class="card-header">
+        <h2><i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i> تأكيد الحذف</h2>
+    </div>
+    
+    <div style="text-align: center; padding: 30px;">
+        <i class="fas fa-shopping-cart" style="font-size: 64px; color: #dc3545; margin-bottom: 20px;"></i>
+        
+        <h3 style="color: #333; margin-bottom: 20px;">
+            هل أنت متأكد من حذف طلب الشراء رقم #{{ order.id }}؟
+        </h3>
+        
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: right;">
+            <p style="margin-bottom: 15px;">
+                <strong><i class="fas fa-hashtag"></i> رقم الطلب:</strong> 
+                <span class="badge badge-primary">#{{ order.id }}</span>
+            </p>
+            <p style="margin-bottom: 15px;">
+                <strong><i class="fas fa-calendar"></i> التاريخ:</strong> 
+                {{ order.date|date:"Y-m-d" }}
+            </p>
+            <p style="margin-bottom: 15px;">
+                <strong><i class="fas fa-store"></i> الورشة:</strong> 
+                {{ order.shop.name }}
+            </p>
+            <p style="margin-bottom: 15px;">
+                <strong><i class="fas fa-cog"></i> المعدة:</strong> 
+                {{ order.equipment.name }} - {{ order.equipment.model }}
+            </p>
+            <p style="margin-bottom: 15px;">
+                <strong><i class="fas fa-tag"></i> الحالة:</strong> 
+                {% if order.state == 'Pending' %}
+                <span class="badge badge-warning">قيد الانتظار</span>
+                {% elif order.state == 'Complate' %}
+                <span class="badge badge-success">مكتمل</span>
+                {% elif order.state == 'Cancel' %}
+                <span class="badge badge-danger">ملغي</span>
+                {% endif %}
+            </p>
+            <p style="margin-bottom: 0;">
+                <strong><i class="fas fa-money-bill-wave"></i> السعر:</strong> 
+                <span style="color: #28a745; font-weight: bold;">{{ order.price|floatformat:2 }} ر.س</span>
+            </p>
+        </div>
+        
+        <div style="color: #dc3545; margin-bottom: 25px; padding: 10px; background: #fff3f3; border-radius: 5px;">
+            <i class="fas fa-exclamation-circle"></i>
+            تحذير: لا يمكن التراجع عن هذه العملية بعد الحذف
+        </div>
+        
+        <form method="POST" style="display: flex; gap: 10px; justify-content: center;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" style="min-width: 120px;">
+                <i class="fas fa-trash"></i>
+                نعم، قم بالحذف
+            </button>
+            <a href="{% url 'app:orderbuy_list' %}" class="btn btn-secondary" style="min-width: 120px;">
+                <i class="fas fa-times"></i>
+                إلغاء
+            </a>
+        </form>
+    </div>
+</div>
+
+<style>
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+    
+    .fa-exclamation-triangle {
+        animation: shake 0.5s ease;
+    }
+    
+    .card {
+        animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+{% endblock %}

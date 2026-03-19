@@ -1,0 +1,250 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-{% if driver %}edit{% else %}plus-circle{% endif %}"></i>
+        {{ title }}
+    </h1>
+    <a href="{% url 'app:driver_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة إلى القائمة
+    </a>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-user"></i>
+            معلومات السائق
+        </h2>
+    </div>
+    
+    <form method="post" novalidate>
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+        <div class="message error">
+            <i class="fas fa-exclamation-circle"></i>
+            {% for error in form.non_field_errors %}
+                {{ error }}
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <!-- الاسم الكامل -->
+            <div style="margin-bottom: 20px; grid-column: span 2;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    الاسم الكامل <span style="color: #dc3545;">*</span>
+                </label>
+                {{ form.fullname }}
+                {% if form.fullname.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.fullname.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- رقم الهوية -->
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    رقم الهوية <span style="color: #dc3545;">*</span>
+                </label>
+                {{ form.idNumber }}
+                {% if form.idNumber.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.idNumber.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small style="color: #999;">رقم تعريف فريد</small>
+            </div>
+            
+            <!-- الجنسية -->
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    الجنسية <span style="color: #dc3545;">*</span>
+                </label>
+                {{ form.Nationality }}
+                {% if form.Nationality.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.Nationality.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- رقم الهاتف -->
+            <div style="margin-bottom: 20px; grid-column: span 2;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    رقم الهاتف <span style="color: #dc3545;">*</span>
+                </label>
+                {{ form.phone }}
+                {% if form.phone.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.phone.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small style="color: #999;">أدخل الأرقام فقط</small>
+            </div>
+        </div>
+        
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;">
+        
+        <div style="display: flex; gap: 10px; justify-content: flex-start;">
+            <a href="{% url 'app:driver_list' %}" class="btn btn-secondary">
+                <i class="fas fa-times"></i>
+                إلغاء
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-{% if driver %}save{% else %}plus-circle{% endif %}"></i>
+                {% if driver %}تحديث{% else %}إنشاء{% endif %} السائق
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // إضافة تنسيق لحقول الإدخال
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputs = document.querySelectorAll('input[type="text"], input[type="password"], input[type="email"], select, textarea');
+        inputs.forEach(input => {
+            input.style.width = '100%';
+            input.style.padding = '10px';
+            input.style.border = '1px solid #ddd';
+            input.style.borderRadius = '5px';
+            input.style.fontSize = '14px';
+            input.style.transition = 'border-color 0.3s';
+            input.style.textAlign = 'right';
+            
+            input.addEventListener('focus', function() {
+                this.style.borderColor = '#dc3545';
+                this.style.outline = 'none';
+            });
+            
+            input.addEventListener('blur', function() {
+                this.style.borderColor = '#ddd';
+            });
+        });
+
+        // تنسيق خاص لحقل الهاتف
+        const phoneInput = document.querySelector('input[name="phone"]');
+        if (phoneInput) {
+            phoneInput.addEventListener('input', function(e) {
+                // السماح فقط بالأرقام
+                this.value = this.value.replace(/[^0-9+]/g, '');
+            });
+        }
+    });
+</script>
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    label {
+        display: block;
+        margin-bottom: 5px;
+        color: #555;
+        font-weight: 500;
+        text-align: right;
+    }
+    
+    label i {
+        margin-left: 5px;
+        margin-right: 0;
+    }
+    
+    small {
+        display: block;
+        text-align: right;
+        color: #999;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+    
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #5a6268;
+        transform: translateY(-2px);
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .page-header .btn {
+            width: 100%;
+        }
+        
+        form > div {
+            grid-template-columns: 1fr !important;
+        }
+        
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}

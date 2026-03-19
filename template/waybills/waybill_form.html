@@ -1,0 +1,1022 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    /* نفس الـ CSS السابق - احتفظ به كما هو مع تعديلات RTL */
+    .form-section {
+        background: white;
+        border-radius: 10px;
+        padding: 25px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        border: 1px solid #eee;
+    }
+    
+    .form-section-title {
+        color: #dc3545;
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #dc3545;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .form-section-title i {
+        font-size: 20px;
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #555;
+        font-weight: 500;
+        font-size: 14px;
+        text-align: right;
+    }
+    
+    .form-group label .required {
+        color: #dc3545;
+        margin-right: 3px;
+        margin-left: 0;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        background: #fafafa;
+        text-align: right;
+    }
+    
+    .form-control:hover {
+        border-color: #b0b0b0;
+        background: white;
+    }
+    
+    .form-control:focus {
+        border-color: #dc3545;
+        background: white;
+        box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.1);
+        outline: none;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    
+    .form-row-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+    
+    /* Map Styles */
+    #route-map {
+        height: 400px;
+        width: 100%;
+        border-radius: 10px;
+        border: 2px solid #e0e0e0;
+        margin-top: 20px;
+        margin-bottom: 20px;
+        z-index: 1;
+    }
+    
+    .map-container {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    
+    .map-overlay {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        right: auto;
+        z-index: 1000;
+        background: white;
+        padding: 10px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        font-size: 12px;
+        max-width: 200px;
+    }
+    
+    .route-info {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+    }
+    
+    .route-info-item {
+        text-align: center;
+    }
+    
+    .route-info-item i {
+        font-size: 24px;
+        margin-bottom: 5px;
+        display: block;
+    }
+    
+    .route-info-item .label {
+        font-size: 12px;
+        opacity: 0.9;
+    }
+    
+    .route-info-item .value {
+        font-size: 18px;
+        font-weight: bold;
+    }
+    
+    select.form-control {
+        appearance: none;
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: left 15px center;
+        background-size: 15px;
+        padding-left: 45px;
+        padding-right: 15px;
+    }
+    
+    .input-group {
+        display: flex;
+        align-items: center;
+    }
+    
+    .input-group-prepend {
+        background: #f0f0f0;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-left: none;
+        border-right: 2px solid #e0e0e0;
+        border-radius: 0 8px 8px 0;
+        color: #666;
+        font-weight: 500;
+    }
+    
+    .input-group .form-control {
+        border-radius: 8px 0 0 8px;
+    }
+    
+    .btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+    }
+    
+    .btn-success {
+        background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+        color: white;
+    }
+    
+    .btn-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        color: #212529;
+    }
+    
+    .btn-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .city-coordinates-info {
+        font-size: 11px;
+        margin-top: 5px;
+        padding: 5px;
+        border-radius: 4px;
+        background: #f8f9fa;
+        text-align: right;
+    }
+    
+    .coordinates-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        background: #28a745;
+        color: white;
+        border-radius: 15px;
+        font-size: 10px;
+        margin-right: 5px;
+        margin-left: 0;
+    }
+    
+    .no-coordinates-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        background: #dc3545;
+        color: white;
+        border-radius: 15px;
+        font-size: 10px;
+        margin-right: 5px;
+        margin-left: 0;
+    }
+    
+    .distance-result {
+        font-size: 14px;
+        font-weight: bold;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 10px;
+        margin-bottom: 10px;
+        text-align: right;
+    }
+    
+    .distance-result.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .distance-result.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #17a2b8;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .route-controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        justify-content: flex-start;
+    }
+    
+    .route-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    
+    .route-stat-card {
+        background: white;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        text-align: center;
+    }
+    
+    .route-stat-card i {
+        font-size: 20px;
+        color: #17a2b8;
+        margin-bottom: 5px;
+    }
+    
+    .route-stat-card .stat-value {
+        font-size: 16px;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .route-stat-card .stat-label {
+        font-size: 11px;
+        color: #666;
+    }
+    
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-start;
+        margin-top: 20px;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .form-row, .form-row-3 {
+            grid-template-columns: 1fr;
+        }
+        
+        .route-controls {
+            flex-direction: column;
+        }
+        
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .form-actions {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-{% if waybill %}edit{% else %}plus-circle{% endif %}"></i>
+        {{ title }}
+    </h1>
+    <a href="{% url 'app:waybill_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة إلى القائمة
+    </a>
+</div>
+
+<form method="post" novalidate id="waybillForm">
+    {% csrf_token %}
+    
+    <!-- قسم تفاصيل التذكرة -->
+    <div class="form-section">
+        <div class="form-section-title">
+            <i class="fas fa-file-invoice"></i>
+            تفاصيل التذكرة
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.SalesOrder.id_for_label }}">
+                    <i class="fas fa-tag"></i>
+                    رقم أمر البيع <span class="required">*</span>
+                </label>
+                {{ form.SalesOrder }}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.SalesOffice.id_for_label }}">
+                    <i class="fas fa-box"></i>
+                    مكتب المبيعات <span class="required">*</span>
+                </label>
+                {{ form.SalesOffice }}
+            </div>
+        </div>
+    </div>
+
+    <!-- قسم معلومات المسار -->
+    <div class="form-section">
+        <div class="form-section-title">
+            <i class="fas fa-route"></i>
+            معلومات المسار
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.fromCity.id_for_label }}">
+                    <i class="fas fa-map-marker-alt"></i>
+                    مدينة الانطلاق <span class="required">*</span>
+                </label>
+                {{ form.fromCity }}
+                <div class="city-coordinates-info" id="fromCityInfo">
+                    <i class="fas fa-info-circle"></i>
+                    <span>اختر مدينة لرؤية الإحداثيات</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.toCity.id_for_label }}">
+                    <i class="fas fa-map-marker-alt"></i>
+                    مدينة الوصول <span class="required">*</span>
+                </label>
+                {{ form.toCity }}
+                <div class="city-coordinates-info" id="toCityInfo">
+                    <i class="fas fa-info-circle"></i>
+                    <span>اختر مدينة لرؤية الإحداثيات</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- بيانات إحداثيات المدن (مخفية) -->
+        <div id="cityCoordinatesData" style="display: none;">
+            {% for city in all_cities %}
+            <div data-city-id="{{ city.id }}" 
+                 data-city-name="{{ city.name }}"
+                 data-lat="{{ city.latitude|default:'' }}"
+                 data-lng="{{ city.longitude|default:'' }}"></div>
+            {% endfor %}
+        </div>
+        
+        <!-- أزرار التحكم في المسار -->
+        <div class="route-controls">
+            <button type="button" class="btn btn-success" onclick="calculateDistance()">
+                <i class="fas fa-calculator"></i> حساب المسافة
+            </button>
+            
+            <button type="button" class="btn btn-primary" onclick="showRoute()">
+                <i class="fas fa-map"></i> عرض المسار
+            </button>
+            
+            <button type="button" class="btn btn-info" onclick="swapCities()">
+                <i class="fas fa-exchange-alt"></i> عكس المدن
+            </button>
+        </div>
+        
+        <!-- حاوية الخريطة -->
+        <div class="map-container">
+            <div id="route-map"></div>
+            <div class="map-overlay" id="mapStatus">
+                <i class="fas fa-info-circle"></i>
+                <span>اختر المدن لعرض المسار</span>
+            </div>
+        </div>
+        
+        <!-- نتيجة الحساب -->
+        <div id="distanceResult" class="distance-result" style="margin-bottom: 15px;"></div>
+        
+        <!-- مؤشر التحميل -->
+        <div id="distanceLoading" style="display: none; margin-bottom: 15px;">
+            <div style="display: flex; align-items: center; gap: 10px; background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                <span class="loading-spinner"></span> 
+                <span id="loadingMessage">جاري حساب المسافة...</span>
+            </div>
+        </div>
+        
+        <div class="form-row-3">
+            <div class="form-group">
+                <label for="{{ form.DistanceKM.id_for_label }}">
+                    <i class="fas fa-road"></i>
+                    المسافة (كم) <span class="required">*</span>
+                </label>
+                {{ form.DistanceKM }}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.Cost.id_for_label }}">
+                    <i class="fas fa-dollar-sign"></i>
+                    التكلفة <span class="required">*</span>
+                </label>
+                <div class="input-group">
+                    <span class="input-group-prepend">ريال</span>
+                    {{ form.Cost }}
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>
+                    <i class="fas fa-calculator"></i>
+                    التكلفة لكل كم
+                </label>
+                <div class="input-group">
+                    <span class="input-group-prepend">ريال</span>
+                    <input type="text" class="form-control" id="costPerKm" readonly placeholder="0.00">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- قسم الشركة والسائق -->
+    <div class="form-section">
+        <div class="form-section-title">
+            <i class="fas fa-building"></i>
+            معلومات الشركة والسائق
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.Comapny.id_for_label }}">
+                    <i class="fas fa-building"></i>
+                    الشركة <span class="required">*</span>
+                </label>
+                {{ form.Comapny }}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.Driver.id_for_label }}">
+                    <i class="fas fa-user"></i>
+                    السائق <span class="required">*</span>
+                </label>
+                {{ form.Driver }}
+            </div>
+        </div>
+    </div>
+    
+    <!-- قسم الملاحظات -->
+    <div class="form-section">
+        <div class="form-section-title">
+            <i class="fas fa-sticky-note"></i>
+            ملاحظات إضافية
+        </div>
+        
+        <div class="form-group">
+            <label for="{{ form.DeliveryNots.id_for_label }}">
+                <i class="fas fa-comment"></i>
+                ملاحظات التسليم
+            </label>
+            {{ form.DeliveryNots }}
+        </div>
+        <div class="form-group">
+            <label for="{{ form.AdditionalService.id_for_label }}">
+                <i class="fas fa-comment"></i>
+                خدمات إضافية
+            </label>
+            {{ form.AdditionalService }}
+        </div>
+    </div>
+    
+    <!-- أزرار الإجراءات -->
+    <div class="form-actions">
+        <a href="{% url 'app:waybill_list' %}" class="btn btn-secondary">
+            <i class="fas fa-times"></i> إلغاء
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-{% if waybill %}save{% else %}plus-circle{% endif %}"></i>
+            {% if waybill %}تحديث{% else %}إنشاء{% endif %} التذكرة
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // ==================== المتغيرات العامة ====================
+    const cityCoordinates = {};
+    let map;
+    let currentRoute = null;
+    let markers = [];
+    let currentDistance = 0; // تخزين آخر مسافة محسوبة
+    
+    // ==================== التهيئة ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        // تحميل إحداثيات المدن
+        document.querySelectorAll('#cityCoordinatesData > div').forEach(div => {
+            const cityId = div.dataset.cityId;
+            const cityName = div.dataset.cityName;
+            const lat = div.dataset.lat;
+            const lng = div.dataset.lng;
+            
+            if (lat && lng && !isNaN(parseFloat(lat)) && !isNaN(parseFloat(lng))) {
+                cityCoordinates[cityId] = {
+                    name: cityName,
+                    lat: parseFloat(lat),
+                    lng: parseFloat(lng)
+                };
+            }
+        });
+        
+        // تهيئة الخريطة
+        initMap();
+        
+        // تهيئة النموذج
+        setupForm();
+        setupCityListeners();
+        setupCostCalculator();
+    });
+    
+    // ==================== دوال الخريطة ====================
+    function initMap() {
+        map = L.map('route-map').setView([24.7136, 46.6753], 6);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© مساهمو OpenStreetMap'
+        }).addTo(map);
+        
+        // عرض جميع المدن على الخريطة
+        showAllCities();
+    }
+    
+    function showAllCities() {
+        const cities = [];
+        
+        Object.keys(cityCoordinates).forEach(cityId => {
+            const coords = cityCoordinates[cityId];
+            if (coords && coords.lat && coords.lng) {
+                cities.push({
+                    id: cityId,
+                    name: coords.name,
+                    lat: coords.lat,
+                    lng: coords.lng
+                });
+            }
+        });
+        
+        // إضافة علامات للمدن
+        cities.forEach(city => {
+            const marker = L.marker([city.lat, city.lng]).addTo(map);
+            marker.bindPopup(`<b>${city.name}</b><br>خط العرض: ${city.lat.toFixed(4)}<br>خط الطول: ${city.lng.toFixed(4)}`);
+            markers.push(marker);
+        });
+        
+        // تكبير الخريطة لتشمل جميع المدن
+        if (cities.length > 1) {
+            const group = L.featureGroup(markers);
+            map.fitBounds(group.getBounds(), { padding: [50, 50] });
+        }
+    }
+    
+    // ==================== دوال حساب المسافة ====================
+    
+    /**
+     * حساب المسافة باستخدام صيغة هافرسين (متناظرة تماماً)
+     * تعطي نفس النتيجة دائماً عند عكس المدخلات
+     */
+    function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; // نصف قطر الأرض
+        
+        // تحويل إلى راديان
+        const φ1 = lat1 * Math.PI / 180;
+        const φ2 = lat2 * Math.PI / 180;
+        const Δφ = (lat2 - lat1) * Math.PI / 180;
+        const Δλ = (lon2 - lon1) * Math.PI / 180;
+        
+        // صيغة هافرسين
+        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                  Math.cos(φ1) * Math.cos(φ2) *
+                  Math.sin(Δλ/2) * Math.sin(Δλ/2);
+        
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const distance = R * c;
+        
+        return Math.round(distance); // تقريب إلى أقرب كيلومتر
+    }
+    
+    /**
+     * الدالة الرئيسية لحساب المسافة
+     * تستخدم API خارجي للحصول على مسافة أكثر دقة
+     * ولكنها تخزن النتيجة وتعيدها عند عكس الاتجاه
+     */
+    function calculateDistance() {
+        const fromSelect = document.getElementById('{{ form.fromCity.id_for_label }}');
+        const toSelect = document.getElementById('{{ form.toCity.id_for_label }}');
+        const fromId = fromSelect.value;
+        const toId = toSelect.value;
+        const resultDiv = document.getElementById('distanceResult');
+        const loadingDiv = document.getElementById('distanceLoading');
+        const loadingMsg = document.getElementById('loadingMessage');
+        const distanceInput = document.getElementById('{{ form.DistanceKM.id_for_label }}');
+        
+        // التحقق من صحة المدخلات
+        if (!fromId || !toId) {
+            showError('الرجاء اختيار مدينة البداية والوجهة');
+            return;
+        }
+        
+        if (fromId === toId) {
+            showError('مدينة البداية والوجهة لا يمكن أن تكونا نفس المدينة');
+            return;
+        }
+        
+        const fromCoords = cityCoordinates[fromId];
+        const toCoords = cityCoordinates[toId];
+        
+        if (!fromCoords || !toCoords) {
+            showError('إحدى المدن المحددة ليس لديها إحداثيات');
+            return;
+        }
+        
+        // إنشاء مفتاح موحد للزوج (بغض النظر عن الترتيب)
+        const pairKey = [fromId, toId].sort().join('_');
+        
+        // التحقق مما إذا كانت المساحة مخزنة مسبقاً
+        const cachedDistance = localStorage.getItem('distance_' + pairKey);
+        if (cachedDistance) {
+            // استخدام المساحة المخزنة
+            currentDistance = parseInt(cachedDistance);
+            distanceInput.value = currentDistance;
+            distanceInput.dispatchEvent(new Event('input'));
+            
+            showSuccess(`
+                <strong>✅ المسافة:</strong> ${currentDistance} كم<br>
+                <small>من: ${fromSelect.options[fromSelect.selectedIndex].text}</small><br>
+                <small>إلى: ${toSelect.options[toSelect.selectedIndex].text}</small><br>
+                <small><i class="fas fa-exchange-alt"></i> نفس المسافة في الاتجاه المعاكس</small>
+            `);
+            
+            // رسم المسار
+            drawRoute(fromCoords, toCoords);
+            return;
+        }
+        
+        // حساب المسافة الجوية كحل سريع
+        const airDistance = calculateHaversineDistance(
+            fromCoords.lat, fromCoords.lng,
+            toCoords.lat, toCoords.lng
+        );
+        
+        // عرض المسافة الجوية مؤقتاً
+        distanceInput.value = airDistance;
+        currentDistance = airDistance;
+        
+        // محاولة الحصول على مسافة أكثر دقة من API
+        loadingMsg.innerHTML = 'جاري حساب المسافة البرية الدقيقة...';
+        loadingDiv.style.display = 'block';
+        
+        // استخدام OSRM API للحصول على مسافة الطريق
+        const url = `https://router.project-osrm.org/route/v1/driving/${fromCoords.lng},${fromCoords.lat};${toCoords.lng},${toCoords.lat}?overview=false`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                loadingDiv.style.display = 'none';
+                
+                if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+                    // استخدام المسافة من API
+                    const roadDistance = Math.round(data.routes[0].distance / 1000);
+                    
+                    // تخزين المسافة في localStorage للاستخدام المستقبلي
+                    localStorage.setItem('distance_' + pairKey, roadDistance);
+                    
+                    // تحديث حقل المسافة
+                    currentDistance = roadDistance;
+                    distanceInput.value = roadDistance;
+                    distanceInput.dispatchEvent(new Event('input'));
+                    
+                    const duration = Math.round(data.routes[0].duration / 3600 * 10) / 10;
+                    
+                    showSuccess(`
+                        <strong>🚚 المسافة البرية:</strong> ${roadDistance} كم<br>
+                        <i class="fas fa-clock"></i> الوقت التقديري: ${duration} ساعة<br>
+                        <small>من: ${fromSelect.options[fromSelect.selectedIndex].text}</small><br>
+                        <small>إلى: ${toSelect.options[toSelect.selectedIndex].text}</small><br>
+                        <small><i class="fas fa-exchange-alt"></i> نفس المسافة عند عكس الاتجاه</small>
+                    `);
+                    
+                    // رسم المسار
+                    drawRoute(fromCoords, toCoords);
+                } else {
+                    // استخدام المسافة الجوية إذا فشل API
+                    showSuccess(`
+                        <strong>✈️ المسافة الجوية:</strong> ${airDistance} كم<br>
+                        <small>(تعذر حساب المسافة البرية)</small><br>
+                        <small>من: ${fromSelect.options[fromSelect.selectedIndex].text}</small><br>
+                        <small>إلى: ${toSelect.options[toSelect.selectedIndex].text}</small>
+                    `);
+                    
+                    // رسم خط مستقيم
+                    drawStraightLine(fromCoords, toCoords);
+                }
+            })
+            .catch(error => {
+                loadingDiv.style.display = 'none';
+                console.error('API Error:', error);
+                
+                showSuccess(`
+                    <strong>✈️ المسافة الجوية:</strong> ${airDistance} كم<br>
+                    <small>(استخدام المسافة الجوية بدلاً من البرية)</small>
+                `);
+                
+                drawStraightLine(fromCoords, toCoords);
+            });
+    }
+    
+    // ==================== دوال الرسم ====================
+    
+    function drawRoute(from, to) {
+        // إزالة المسار السابق
+        if (currentRoute) {
+            map.removeLayer(currentRoute);
+        }
+        
+        // استخدام OSRM للحصول على مسار دقيق
+        const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+                    const route = data.routes[0].geometry;
+                    
+                    // رسم المسار
+                    currentRoute = L.geoJSON(route, {
+                        style: {
+                            color: '#dc3545',
+                            weight: 6,
+                            opacity: 0.8
+                        }
+                    }).addTo(map);
+                    
+                    // تكبير الخريطة لإظهار المسار
+                    map.fitBounds(currentRoute.getBounds(), { padding: [50, 50] });
+                }
+            })
+            .catch(() => {
+                // رسم خط مستقيم إذا فشل API
+                drawStraightLine(from, to);
+            });
+    }
+    
+    function drawStraightLine(from, to) {
+        if (currentRoute) {
+            map.removeLayer(currentRoute);
+        }
+        
+        currentRoute = L.polyline([
+            [from.lat, from.lng],
+            [to.lat, to.lng]
+        ], {
+            color: '#17a2b8',
+            weight: 4,
+            opacity: 0.8,
+            dashArray: '10, 10'
+        }).addTo(map);
+        
+        map.fitBounds(currentRoute.getBounds(), { padding: [50, 50] });
+    }
+    
+    function showRoute() {
+        const fromSelect = document.getElementById('{{ form.fromCity.id_for_label }}');
+        const toSelect = document.getElementById('{{ form.toCity.id_for_label }}');
+        const fromId = fromSelect.value;
+        const toId = toSelect.value;
+        
+        if (!fromId || !toId) {
+            showError('الرجاء اختيار المدن أولاً');
+            return;
+        }
+        
+        const fromCoords = cityCoordinates[fromId];
+        const toCoords = cityCoordinates[toId];
+        
+        if (!fromCoords || !toCoords) {
+            showError('إحدى المدن ليس لديها إحداثيات');
+            return;
+        }
+        
+        drawRoute(fromCoords, toCoords);
+        document.getElementById('mapStatus').innerHTML = 'تم عرض المسار';
+    }
+    
+    // ==================== دوال مساعدة ====================
+    
+    function swapCities() {
+        const fromSelect = document.getElementById('{{ form.fromCity.id_for_label }}');
+        const toSelect = document.getElementById('{{ form.toCity.id_for_label }}');
+        
+        const fromValue = fromSelect.value;
+        const toValue = toSelect.value;
+        
+        if (fromValue && toValue) {
+            fromSelect.value = toValue;
+            toSelect.value = fromValue;
+            
+            // تحديث معلومات المدن
+            updateCityInfo('from', fromSelect.value);
+            updateCityInfo('to', toSelect.value);
+            
+            // إعادة حساب المسافة (ستستخدم نفس القيمة المخزنة)
+            calculateDistance();
+        }
+    }
+    
+    function showError(message) {
+        const resultDiv = document.getElementById('distanceResult');
+        resultDiv.className = 'distance-result error';
+        resultDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+    }
+    
+    function showSuccess(message) {
+        const resultDiv = document.getElementById('distanceResult');
+        resultDiv.className = 'distance-result success';
+        resultDiv.innerHTML = message;
+    }
+    
+    function updateCityInfo(type, cityId) {
+        const infoDiv = document.getElementById(`${type}CityInfo`);
+        
+        if (!cityId) {
+            infoDiv.innerHTML = '<i class="fas fa-info-circle"></i> <span>اختر مدينة</span>';
+            return;
+        }
+        
+        const coords = cityCoordinates[cityId];
+        
+        if (coords) {
+            infoDiv.innerHTML = `
+                <i class="fas fa-map-pin" style="color: #28a745;"></i>
+                <span>الإحداثيات: ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}</span>
+                <span class="coordinates-badge">✓ متوفرة</span>
+            `;
+        } else {
+            infoDiv.innerHTML = `
+                <i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i>
+                <span>لا توجد إحداثيات</span>
+                <span class="no-coordinates-badge">✗ غير متوفرة</span>
+            `;
+        }
+    }
+    
+    function setupCityListeners() {
+        const fromSelect = document.getElementById('{{ form.fromCity.id_for_label }}');
+        const toSelect = document.getElementById('{{ form.toCity.id_for_label }}');
+        
+        fromSelect.addEventListener('change', function() {
+            updateCityInfo('from', this.value);
+        });
+        
+        toSelect.addEventListener('change', function() {
+            updateCityInfo('to', this.value);
+        });
+        
+        // تحديث المعلومات الأولية
+        updateCityInfo('from', fromSelect.value);
+        updateCityInfo('to', toSelect.value);
+    }
+    
+    function setupForm() {
+        document.querySelectorAll('input, select, textarea').forEach(input => {
+            input.classList.add('form-control');
+        });
+    }
+    
+    function setupCostCalculator() {
+        const distanceInput = document.getElementById('{{ form.DistanceKM.id_for_label }}');
+        const costInput = document.getElementById('{{ form.Cost.id_for_label }}');
+        const costPerKmInput = document.getElementById('costPerKm');
+        
+        function updateCostPerKm() {
+            const distance = parseFloat(distanceInput.value) || 0;
+            const cost = parseFloat(costInput.value) || 0;
+            costPerKmInput.value = distance > 0 ? (cost / distance).toFixed(2) : '0.00';
+        }
+        
+        distanceInput.addEventListener('input', updateCostPerKm);
+        costInput.addEventListener('input', updateCostPerKm);
+        
+        // حساب أولي
+        updateCostPerKm();
+    }
+    
+    // التحقق من صحة النموذج
+    document.getElementById('waybillForm').addEventListener('submit', function(e) {
+        const fromCity = document.getElementById('{{ form.fromCity.id_for_label }}');
+        const toCity = document.getElementById('{{ form.toCity.id_for_label }}');
+        
+        if (fromCity.value && toCity.value && fromCity.value === toCity.value) {
+            e.preventDefault();
+            alert('مدينة البداية والوجهة لا يمكن أن تكونا نفس المدينة!');
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,340 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}تذاكر الشحن - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-truck"></i>
+        إدارة تذاكر الشحن
+    </h1>
+    <div class="action-group">
+        <!-- <a href="{% url 'app:waybill_statistics' %}" class="btn btn-info">
+            <i class="fas fa-chart-bar"></i>
+            الإحصائيات
+        </a> -->
+        <a href="{% url 'app:waybill_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle"></i>
+            إضافة تذكرة شحن جديدة
+        </a>
+    </div>
+</div>
+
+<!-- بطاقات الإحصائيات -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-file-invoice"></i> إجمالي التذاكر</h3>
+        <div class="number">{{ total_waybills }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-dollar-sign"></i> إجمالي التكلفة</h3>
+        <div class="number">{{ total_cost|floatformat:2 }} ريال</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-chart-line"></i> متوسط التكلفة</h3>
+        <div class="number">{{ avg_cost|floatformat:2 }} ريال</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-road"></i> إجمالي المسافة</h3>
+        <div class="number">{{ total_distance }} كم</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock"></i> آخر 30 يوم</h3>
+        <div class="number">{{ recent_waybills }}</div>
+    </div>
+</div>
+
+<!-- نموذج البحث والتصفية -->
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-search"></i>
+            بحث وتصفية
+        </h2>
+        <button type="button" class="btn btn-sm btn-primary" onclick="toggleFilters()">
+            <i class="fas fa-sliders-h"></i>
+            إظهار/إخفاء التصفية
+        </button>
+    </div>
+    <div class="card-body" id="filterSection" style="display: {% if is_filtered %}block{% else %}none{% endif %};">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" class="search-input" 
+                       placeholder="بحث في جميع الحقول..." 
+                       value="{{ search_query }}" style="width: 100%;">
+            </div>
+            <div class="col-md-8">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> بحث
+                </button>
+                <a href="{% url 'app:waybill_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> مسح
+                </a>
+            </div>
+            
+            <div class="col-md-12">
+                <hr>
+                <h5>تصفية متقدمة</h5>
+            </div>
+            
+            {{ filter_form.as_p }}
+        </form>
+    </div>
+</div>
+
+<!-- جدول تذاكر الشحن -->
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-list"></i>
+            قائمة تذاكر الشحن
+        </h2>
+        <span class="badge badge-primary">صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}</span>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>رقم أمر البيع</th>
+                    <th>مكتب المبيعات</th>
+                    <th>من ← إلى</th>
+                    <th>الشركة</th>
+                    <th>السائق</th>
+                    <th>المسافة</th>
+                    <th>التكلفة</th>
+                    <th>تم الإنشاء بواسطة</th>
+                    <th>تاريخ الإنشاء</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for waybill in page_obj %}
+                <tr>
+                    <td>#{{ waybill.id }}</td>
+                    <td>{{ waybill.SalesOrder }}</td>
+                    <td>{{ waybill.SalesOffice }}</td>
+                    <td>
+                        <span class="badge badge-info">{{ waybill.fromCity.name }}</span>
+                        <i class="fas fa-arrow-left"></i>
+                        <span class="badge badge-success">{{ waybill.toCity.name }}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'app:company_detail' waybill.Comapny.pk %}" style="color: #dc3545; text-decoration: none;">
+                            {{ waybill.Comapny.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <a href="{% url 'app:driver_detail' waybill.Driver.pk %}" style="color: #17a2b8; text-decoration: none;">
+                            {{ waybill.Driver.fullname }}
+                        </a>
+                    </td>
+                    <td>{{ waybill.DistanceKM }} كم</td>
+                    <td><strong>{{ waybill.Cost|floatformat:2 }} ريال</strong></td>
+                    <td>{{ waybill.created_by.username }}</td>
+                    <td>{{ waybill.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:waybill_detail' waybill.pk %}" class="btn btn-info btn-sm" title="عرض">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:waybill_update' waybill.pk %}" class="btn btn-warning btn-sm" title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:waybill_delete' waybill.pk %}" class="btn btn-danger btn-sm" title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="11">
+                        <div class="empty-state">
+                            <i class="fas fa-truck"></i>
+                            <h3>لا توجد تذاكر شحن</h3>
+                            <p>ابدأ بإضافة أول تذكرة شحن إلى النظام.</p>
+                            <a href="{% url 'app:waybill_create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus-circle"></i>
+                                إضافة تذكرة شحن
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- أزرار التنقل بين الصفحات -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if is_filtered %}{{ filter_form.data.urlencode }}{% endif %}" class="page-link" title="الأولى">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if is_filtered %}{{ filter_form.data.urlencode }}{% endif %}" class="page-link" title="السابقة">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-item active">
+                <span class="page-link">{{ num }}</span>
+            </span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if is_filtered %}{{ filter_form.data.urlencode }}{% endif %}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if is_filtered %}{{ filter_form.data.urlencode }}{% endif %}" class="page-link" title="التالية">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if is_filtered %}{{ filter_form.data.urlencode }}{% endif %}" class="page-link" title="الأخيرة">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    function toggleFilters() {
+        var filterSection = document.getElementById('filterSection');
+        if (filterSection.style.display === 'none') {
+            filterSection.style.display = 'block';
+        } else {
+            filterSection.style.display = 'none';
+        }
+    }
+</script>
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    .action-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .search-input {
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s;
+        text-align: right;
+    }
+    
+    .search-input:focus {
+        border-color: #dc3545;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+    
+    table th {
+        text-align: right;
+        white-space: nowrap;
+    }
+    
+    table td {
+        text-align: right;
+        vertical-align: middle;
+    }
+    
+    .badge-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-success {
+        background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #999;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: #ddd;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .action-group {
+            width: 100%;
+            flex-direction: column;
+        }
+        
+        .action-group .btn {
+            width: 100%;
+        }
+        
+        table {
+            font-size: 13px;
+        }
+        
+        .pagination {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+{% endblock %}

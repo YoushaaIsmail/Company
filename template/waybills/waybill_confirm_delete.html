@@ -1,0 +1,732 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}حذف تذكرة الشحن #{{ waybill.id }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .delete-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .delete-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        border: 1px solid #fee;
+        animation: slideIn 0.5s ease;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .delete-header {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .delete-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 3s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.1); opacity: 0.3; }
+        100% { transform: scale(1); opacity: 0.5; }
+    }
+    
+    .delete-header i {
+        font-size: 60px;
+        margin-bottom: 20px;
+        background: rgba(255,255,255,0.2);
+        padding: 20px;
+        border-radius: 50%;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        animation: bounce 2s infinite;
+    }
+    
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+    
+    .delete-header h1 {
+        font-size: 28px;
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+    
+    .delete-header p {
+        font-size: 16px;
+        opacity: 0.9;
+        margin: 0;
+    }
+    
+    .delete-body {
+        padding: 40px;
+    }
+    
+    .warning-section {
+        background: #fff3cd;
+        border: 1px solid #ffeeba;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    
+    .warning-icon {
+        width: 60px;
+        height: 60px;
+        background: #ffc107;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .warning-icon i {
+        font-size: 30px;
+        color: #856404;
+    }
+    
+    .warning-content {
+        flex: 1;
+    }
+    
+    .warning-content h3 {
+        color: #856404;
+        font-size: 18px;
+        margin-bottom: 5px;
+    }
+    
+    .warning-content p {
+        color: #856404;
+        margin: 0;
+        opacity: 0.9;
+    }
+    
+    .waybill-summary {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 30px;
+        border: 2px dashed #dee2e6;
+    }
+    
+    .summary-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #495057;
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #dee2e6;
+    }
+    
+    .summary-title i {
+        color: #dc3545;
+    }
+    
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .summary-item {
+        text-align: center;
+        padding: 15px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    
+    .summary-item .label {
+        color: #6c757d;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+    
+    .summary-item .value {
+        font-size: 18px;
+        font-weight: 600;
+        color: #343a40;
+    }
+    
+    .summary-item .value i {
+        margin-left: 5px;
+        margin-right: 0;
+        color: #dc3545;
+    }
+    
+    .route-info {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 20px;
+        background: white;
+        border-radius: 50px;
+        margin-top: 20px;
+    }
+    
+    .city {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .city i {
+        font-size: 24px;
+        color: #dc3545;
+    }
+    
+    .city-name {
+        font-weight: 600;
+        color: #343a40;
+    }
+    
+    .arrow {
+        color: #6c757d;
+        font-size: 20px;
+    }
+    
+    .details-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    
+    .details-table tr {
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .details-table tr:last-child {
+        border-bottom: none;
+    }
+    
+    .details-table td {
+        padding: 15px 10px;
+    }
+    
+    .details-table td.label {
+        color: #6c757d;
+        font-weight: 500;
+        width: 40%;
+    }
+    
+    .details-table td.value {
+        color: #212529;
+        font-weight: 500;
+    }
+    
+    .details-table td.value i {
+        color: #28a745;
+        margin-left: 5px;
+        margin-right: 0;
+    }
+    
+    .impact-section {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 30px;
+    }
+    
+    .impact-section h4 {
+        color: #721c24;
+        font-size: 16px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .impact-section h4 i {
+        font-size: 20px;
+    }
+    
+    .impact-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .impact-list li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(114, 28, 36, 0.1);
+        color: #721c24;
+    }
+    
+    .impact-list li:last-child {
+        border-bottom: none;
+    }
+    
+    .impact-list li i {
+        width: 20px;
+        color: #721c24;
+    }
+    
+    .impact-badge {
+        background: rgba(114, 28, 36, 0.1);
+        padding: 3px 10px;
+        border-radius: 15px;
+        font-size: 12px;
+        margin-right: 10px;
+        margin-left: 0;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 30px;
+    }
+    
+    .btn {
+        padding: 15px 35px;
+        border: none;
+        border-radius: 50px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+    }
+    
+    .btn-danger {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        box-shadow: 0 5px 20px rgba(220, 53, 69, 0.4);
+    }
+    
+    .btn-danger:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(220, 53, 69, 0.5);
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #5a6268;
+        transform: translateY(-3px);
+        box-shadow: 0 5px 20px rgba(108, 117, 125, 0.3);
+    }
+    
+    .btn-outline {
+        background: transparent;
+        border: 2px solid #6c757d;
+        color: #6c757d;
+    }
+    
+    .btn-outline:hover {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .modal-overlay.active {
+        display: flex;
+    }
+    
+    .confirm-modal {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 400px;
+        text-align: center;
+        animation: modalPop 0.3s ease;
+    }
+    
+    @keyframes modalPop {
+        from {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    .confirm-modal i {
+        font-size: 60px;
+        color: #dc3545;
+        margin-bottom: 20px;
+    }
+    
+    .confirm-modal h3 {
+        color: #333;
+        margin-bottom: 10px;
+    }
+    
+    .confirm-modal p {
+        color: #666;
+        margin-bottom: 30px;
+    }
+    
+    .modal-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+    }
+    
+    @media (max-width: 768px) {
+        .delete-body {
+            padding: 20px;
+        }
+        
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .route-info {
+            flex-direction: column;
+            border-radius: 20px;
+        }
+        
+        .arrow {
+            transform: rotate(90deg);
+        }
+        
+        .action-buttons {
+            flex-direction: column;
+        }
+        
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .warning-section {
+            flex-direction: column;
+            text-align: center;
+        }
+    }
+
+    /* RTL specific adjustments */
+    .route-info .arrow i {
+        transform: rotate(180deg);
+    }
+    
+    .summary-item .value i {
+        margin-left: 5px;
+        margin-right: 0;
+    }
+    
+    .impact-list li {
+        text-align: right;
+    }
+    
+    .details-table td.label {
+        text-align: right;
+    }
+    
+    .details-table td.value {
+        text-align: right;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="delete-container">
+    <div class="delete-card">
+        <!-- الرأس -->
+        <div class="delete-header">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h1>حذف تذكرة الشحن #{{ waybill.id }}</h1>
+            <p>لا يمكن التراجع عن هذا الإجراء. يرجى مراجعة التفاصيل أدناه.</p>
+        </div>
+        
+        <!-- المحتوى -->
+        <div class="delete-body">
+            <!-- قسم التحذير -->
+            <div class="warning-section">
+                <div class="warning-icon">
+                    <i class="fas fa-exclamation"></i>
+                </div>
+                <div class="warning-content">
+                    <h3>⚠️ تحذير: حذف دائم</h3>
+                    <p>أنت على وشك حذف هذه التذكرة بشكل نهائي. لا يمكن التراجع عن هذا الإجراء.</p>
+                </div>
+            </div>
+            
+            <!-- ملخص التذكرة -->
+            <div class="waybill-summary">
+                <div class="summary-title">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>ملخص تذكرة الشحن #{{ waybill.id }}</span>
+                </div>
+                
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="label">الفئة</div>
+                        <div class="value">{{ waybill.Category }}</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="label">نوع البضاعة</div>
+                        <div class="value">{{ waybill.GoodsType }}</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="label">تاريخ الإنشاء</div>
+                        <div class="value">{{ waybill.created_at|date:"Y-m-d" }}</div>
+                    </div>
+                </div>
+                
+                <!-- معلومات المسار -->
+                <div class="route-info">
+                    <div class="city">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span class="city-name">{{ waybill.fromCity.name }}</span>
+                        <small>منطلق</small>
+                    </div>
+                    <div class="arrow">
+                        <i class="fas fa-arrow-left"></i>
+                    </div>
+                    <div class="city">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span class="city-name">{{ waybill.toCity.name }}</span>
+                        <small>وجهة</small>
+                    </div>
+                </div>
+                
+                <!-- جدول التفاصيل -->
+                <table class="details-table">
+                    <tr>
+                        <td class="label">الشركة</td>
+                        <td class="value">
+                            <i class="fas fa-building"></i>
+                            {{ waybill.Comapny.name }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="label">السائق</td>
+                        <td class="value">
+                            <i class="fas fa-user"></i>
+                            {{ waybill.Driver.fullname }}
+                            <span class="impact-badge">{{ waybill.Driver.idNumber }}</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="label">المسافة</td>
+                        <td class="value">
+                            <i class="fas fa-road"></i>
+                            {{ waybill.DistanceKM }} كم
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="label">التكلفة</td>
+                        <td class="value">
+                            <i class="fas fa-dollar-sign"></i>
+                            {{ waybill.Cost|floatformat:2 }} ريال
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="label">تم الإنشاء بواسطة</td>
+                        <td class="value">
+                            <i class="fas fa-user-circle"></i>
+                            {{ waybill.created_by.username }}
+                        </td>
+                    </tr>
+                </table>
+                
+                {% if waybill.Nots %}
+                <div style="margin-top: 20px; padding: 15px; background: #fff3cd; border-radius: 10px;">
+                    <i class="fas fa-sticky-note" style="color: #856404; margin-left: 10px;"></i>
+                    <span style="color: #856404;">{{ waybill.Nots }}</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- قسم التأثيرات -->
+            <div class="impact-section">
+                <h4>
+                    <i class="fas fa-exclamation-circle"></i>
+                    تأثير الحذف
+                </h4>
+                <ul class="impact-list">
+                    <li>
+                        <i class="fas fa-chart-line"></i>
+                        <span>سيتم إزالة هذه التذكرة من جميع الإحصائيات والتقارير</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-building"></i>
+                        <span>شركة "{{ waybill.Comapny.name }}" سينقصها تذكرة واحدة</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-user"></i>
+                        <span>السائق "{{ waybill.Driver.fullname }}" سينقصه رحلة واحدة</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-city"></i>
+                        <span>إحصائيات المدن "{{ waybill.fromCity.name }}" و "{{ waybill.toCity.name }}" سيتم تحديثها</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-dollar-sign"></i>
+                        <span>إجمالي الإيرادات سينخفض بمقدار {{ waybill.Cost|floatformat:2 }} ريال</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- أزرار الإجراءات -->
+            <form method="post" id="deleteForm">
+                {% csrf_token %}
+                <div class="action-buttons">
+                    <a href="{% url 'app:waybill_detail' waybill.pk %}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i>
+                        إلغاء
+                    </a>
+                    <button type="button" class="btn btn-outline" onclick="showConfirmation()">
+                        <i class="fas fa-redo"></i>
+                        مراجعة مرة أخرى
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i>
+                        حذف نهائي
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة التأكيد -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="confirm-modal">
+        <i class="fas fa-exclamation-circle"></i>
+        <h3>هل أنت متأكد تماماً؟</h3>
+        <p>لا يمكن التراجع عن هذا الإجراء. سيتم حذف تذكرة الشحن #{{ waybill.id }} نهائياً وإزالة جميع البيانات المرتبطة.</p>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" onclick="hideConfirmation()">
+                <i class="fas fa-times"></i>
+                لا، إلغاء
+            </button>
+            <button class="btn btn-danger" onclick="submitDelete()">
+                <i class="fas fa-trash"></i>
+                نعم، حذف
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- حقل تأكيد الحذف المخفي -->
+<input type="hidden" name="confirmed" id="confirmed" value="false">
+
+<script>
+    function showConfirmation() {
+        document.getElementById('confirmModal').classList.add('active');
+    }
+    
+    function hideConfirmation() {
+        document.getElementById('confirmModal').classList.remove('active');
+    }
+    
+    function submitDelete() {
+        document.getElementById('confirmed').value = 'true';
+        document.getElementById('deleteForm').submit();
+    }
+    
+    // منع إرسال النموذج عن طريق الخطأ
+    document.getElementById('deleteForm').addEventListener('submit', function(e) {
+        if (document.getElementById('confirmed').value !== 'true') {
+            e.preventDefault();
+            showConfirmation();
+        }
+    });
+    
+    // إخفاء النافذة عند النقر خارجها
+    document.getElementById('confirmModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideConfirmation();
+        }
+    });
+    
+    // دعم لوحة المفاتيح
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && document.getElementById('confirmModal').classList.contains('active')) {
+            hideConfirmation();
+        }
+    });
+    
+    // تأثيرات حركية لعناصر التأثير
+    document.querySelectorAll('.impact-list li').forEach((item, index) => {
+        item.style.animation = `slideIn 0.3s ease ${index * 0.1}s both`;
+    });
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // إجراءات أمان إضافية
+    window.onload = function() {
+        // منع النقر بزر الماوس الأيمن على الأزرار
+        document.addEventListener('contextmenu', function(e) {
+            if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') {
+                e.preventDefault();
+                return false;
+            }
+        });
+        
+        // تحذير قبل مغادرة الصفحة
+        window.addEventListener('beforeunload', function(e) {
+            if (!document.getElementById('confirmed').value === 'true') {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    };
+</script>
+{% endblock %}

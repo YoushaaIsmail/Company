@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+
+{% block title %}طلبات الشراء{% endblock %}
+<style>
+        .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        list-style: none;
+        padding: 0;
+    }
+    
+    .page-item .page-link {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        color: #dc3545;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+    
+    .page-item.active .page-link {
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+    
+    .page-item .page-link:hover {
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+</style>
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-shopping-cart" style="color: #dc3545;"></i>
+        طلبات الشراء
+    </h1>
+    <a href="{% url 'app:orderbuy_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i>
+        إضافة طلب شراء
+    </a>
+</div>
+
+<!-- إحصائيات سريعة -->
+<div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 20px;">
+    <div class="stat-card">
+        <h3><i class="fas fa-shopping-cart"></i> إجمالي الطلبات</h3>
+        <div class="number">{{ total_count }}</div>
+        <small style="color: #666;">{{ total_count_sum }} قطعة</small>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-money-bill-wave"></i> إجمالي المبالغ</h3>
+        <div class="number" style="color: #28a745;">{{ total_amount|floatformat:2 }} ر.س</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-chart-line"></i> متوسط السعر</h3>
+        <div class="number" style="color: #17a2b8;">{{ avg_price|floatformat:2 }} ر.س</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-percent"></i> نسبة الإنجاز</h3>
+        <div class="number" style="color: #ffc107;">
+            {% if total_count > 0 %}
+                {{ complete_count|floatformat:0|add:total_count|floatformat:0 }}%
+            {% else %}
+                0%
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- إحصائيات الحالات -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 20px;">
+    <div class="stat-card" style="border-right: 4px solid #ffc107;">
+        <h3><i class="fas fa-clock" style="color: #ffc107;"></i> قيد الانتظار</h3>
+        <div class="number">{{ pending_count }}</div>
+        <small style="color: #666;">{{ pending_total|floatformat:2 }} ر.س</small>
+    </div>
+    <div class="stat-card" style="border-right: 4px solid #28a745;">
+        <h3><i class="fas fa-check-circle" style="color: #28a745;"></i> مكتمل</h3>
+        <div class="number">{{ complete_count }}</div>
+        <small style="color: #666;">{{ complete_total|floatformat:2 }} ر.س</small>
+    </div>
+    <div class="stat-card" style="border-right: 4px solid #dc3545;">
+        <h3><i class="fas fa-times-circle" style="color: #dc3545;"></i> ملغي</h3>
+        <div class="number">{{ cancel_count }}</div>
+        <small style="color: #666;">{{ cancel_total|floatformat:2 }} ر.س</small>
+    </div>
+</div>
+
+<!-- نموذج البحث والفلترة -->
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-header">
+        <h2><i class="fas fa-search"></i> بحث وتصفية</h2>
+    </div>
+    <div style="padding: 20px;">
+        <form method="get" class="search-form">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <!-- بحث -->
+                <div>
+                    <label style="display: block; margin-bottom: 5px; color: #666;">
+                        <i class="fas fa-search"></i> بحث
+                    </label>
+                    <input type="text" name="search" value="{{ search_query }}" 
+                           placeholder="ابحث عن ورشة أو معدة..." 
+                           class="form-control">
+                </div>
+                
+                <!-- فلترة حسب الحالة -->
+                <div>
+                    <label style="display: block; margin-bottom: 5px; color: #666;">
+                        <i class="fas fa-tag"></i> الحالة
+                    </label>
+                    <select name="state" class="form-control">
+                        <option value="">كل الحالات</option>
+                        {% for key, value in status_choices %}
+                        <option value="{{ key }}" {% if state_filter == key %}selected{% endif %}>
+                            {{ value }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- فلترة حسب الورشة -->
+                <div>
+                    <label style="display: block; margin-bottom: 5px; color: #666;">
+                        <i class="fas fa-store"></i> الورشة
+                    </label>
+                    <select name="shop" class="form-control">
+                        <option value="">كل الورش</option>
+                        {% for shop in shops %}
+                        <option value="{{ shop.id }}" {% if shop_filter|stringformat:"s" == shop.id|stringformat:"s" %}selected{% endif %}>
+                            {{ shop.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- فلترة حسب التاريخ من -->
+                <div>
+                    <label style="display: block; margin-bottom: 5px; color: #666;">
+                        <i class="fas fa-calendar-alt"></i> من تاريخ
+                    </label>
+                    <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+                </div>
+                
+                <!-- فلترة حسب التاريخ إلى -->
+                <div>
+                    <label style="display: block; margin-bottom: 5px; color: #666;">
+                        <i class="fas fa-calendar-alt"></i> إلى تاريخ
+                    </label>
+                    <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+                </div>
+                
+                <!-- أزرار -->
+                <div style="display: flex; gap: 10px; align-items: flex-end;">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> تطبيق
+                    </button>
+                    <a href="{% url 'app:orderbuy_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i> إعادة ضبط
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- جدول الطلبات -->
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-list"></i>
+            جميع الطلبات
+        </h2>
+        <span class="badge badge-primary">{{ page_obj.paginator.count }} طلب</span>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>الورشة</th>
+                    <th>المعدة</th>
+                    <th>العدد</th>
+                    <th>سعر الوحدة</th>
+                    <th>الإجمالي</th>
+                    <th>الحالة</th>
+                    <th>التاريخ</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in page_obj %}
+                <tr>
+                    <td>
+                        <a href="{% url 'app:orderbuy_detail' order.id %}" style="color: #dc3545; text-decoration: none; font-weight: bold;">
+                            #{{ start_index|add:forloop.counter0 }}
+                        </a>
+                    </td>
+                    <td>
+                        <strong>{{ order.shop.name }}</strong>
+                    </td>
+                    <td>
+                        {{ order.equipment.name }}
+                        {% if order.equipment.model %}
+                        <br><small style="color: #666;">{{ order.equipment.model }}</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-info">{{ order.count }}</span>
+                    </td>
+                    <td>{{ order.price|floatformat:2 }} ر.س</td>
+                    <td>
+                        <strong style="color: #28a745;">
+                            {{ order.total|floatformat:2 }} ر.س
+                        </strong>
+                    </td>
+                    <td>
+                        <span class="badge 
+                            {% if order.state == 'Complate' %}badge-success
+                            {% elif order.state == 'Pending' %}badge-warning
+                            {% else %}badge-danger{% endif %}">
+                            {{ order.get_state_display }}
+                        </span>
+                    </td>
+                    <td>{{ order.date|date:"Y-m-d" }}</td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:orderbuy_update' order.id %}" class="btn btn-warning btn-sm" title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:orderbuy_delete' order.id %}" class="btn btn-danger btn-sm" title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                            <a href="{% url 'app:orderbuy_detail' order.id %}" class="btn btn-info btn-sm" title="عرض التفاصيل">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="empty-state">
+                        <i class="fas fa-shopping-cart" style="font-size: 48px; color: #ddd;"></i>
+                        <h3 style="margin: 15px 0 5px;">لا توجد طلبات شراء</h3>
+                        <p style="color: #666;">قم بإضافة أول طلب شراء الآن</p>
+                        <a href="{% url 'app:orderbuy_create' %}" class="btn btn-primary" style="margin-top: 15px;">
+                            <i class="fas fa-plus"></i>
+                            إضافة طلب شراء
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- الترقيم -->
+    {% if page_obj.has_other_pages %}
+    <div style="padding: 20px; border-top: 1px solid #eee;">
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if state_filter %}state={{ state_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}{% if shop_filter %}shop={{ shop_filter }}&{% endif %}page=1">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if state_filter %}state={{ state_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}{% if shop_filter %}shop={{ shop_filter }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if state_filter %}state={{ state_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}{% if shop_filter %}shop={{ shop_filter }}&{% endif %}page={{ num }}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if state_filter %}state={{ state_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}{% if shop_filter %}shop={{ shop_filter }}&{% endif %}page={{ page_obj.next_page_number }}">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if state_filter %}state={{ state_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}{% if shop_filter %}shop={{ shop_filter }}&{% endif %}page={{ page_obj.paginator.num_pages }}">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

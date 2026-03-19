@@ -1,0 +1,281 @@
+<!-- directions: make arabic and phone -->
+{% extends 'base.html' %}
+
+{% block title %}الشركات - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-building"></i>
+        إدارة الشركات
+    </h1>
+    <a href="{% url 'app:company_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus-circle"></i>
+        إضافة شركة جديدة
+    </a>
+</div>
+
+<!-- بطاقات الإحصائيات -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-building"></i> إجمالي الشركات</h3>
+        <div class="number">{{ total_companies }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-truck"></i> إجمالي تذاكر الشحن</h3>
+        <div class="number">{{ total_waybills|default:"0" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-file-invoice"></i> تذاكر الشحن الصادرة</h3>
+        <div class="number">{{ total_waybills_out|default:"0" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-users"></i> المستخدمين النشطين</h3>
+        <div class="number">{{ active_users|default:"0" }}</div>
+    </div>
+</div>
+
+<!-- نموذج البحث -->
+<form method="get" class="search-form">
+    <input type="text" name="search" class="search-input" 
+           placeholder="البحث باسم الشركة أو اسم المستخدم أو البريد الإلكتروني..." 
+           value="{{ search_query }}">
+    <button type="submit" class="btn btn-primary">
+        <i class="fas fa-search"></i>
+        بحث
+    </button>
+    {% if search_query %}
+    <a href="{% url 'app:company_list' %}" class="btn btn-secondary">
+        <i class="fas fa-times"></i>
+        مسح
+    </a>
+    {% endif %}
+</form>
+
+<!-- جدول الشركات -->
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-list"></i>
+            قائمة الشركات
+        </h2>
+        <span class="badge badge-primary">صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}</span>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>اسم الشركة</th>
+                    <th>اسم المستخدم</th>
+                    <th>رقم الهاتف</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>تاريخ الإنشاء</th>
+                    <th>تذاكر الشحن</th>
+                    <th>تذاكر صادرة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for company in page_obj %}
+                <tr>
+                    <td>{{ forloop.counter0|add:page_obj.start_index }}</td>
+                    <td>
+                        <strong>{{ company.name }}</strong>
+                    </td>
+                    <td>{{ company.User.username }}</td>
+                    <td>
+                        {% if company.phone %}
+                        <span class="badge badge-info">
+                            <i class="fas fa-phone"></i> {{ company.phone }}
+                        </span>
+                        {% else %}
+                        <span class="badge badge-secondary">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ company.User.email|default:"-" }}</td>
+                    <td>{{ company.User.date_joined|date:"Y-m-d" }}</td>
+                    <td>
+                        <span class="badge badge-primary">{{ company.HisCompany.count }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-info">{{ company.HisCompanyOut.count }}</span>
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:company_detail' company.pk %}" class="btn btn-info btn-sm" title="عرض">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:company_update' company.pk %}" class="btn btn-warning btn-sm" title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:company_delete' company.pk %}" class="btn btn-danger btn-sm" title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <i class="fas fa-building"></i>
+                            <h3>لا توجد شركات</h3>
+                            <p>ابدأ بإضافة شركة جديدة إلى النظام.</p>
+                            <a href="{% url 'app:company_create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus-circle"></i>
+                                إضافة شركة
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- أزرار التنقل بين الصفحات -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الأولى">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="السابقة">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-item active">
+                <span class="page-link">{{ num }}</span>
+            </span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="التالية">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الأخيرة">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    /* تنسيقات إضافية لرقم الهاتف */
+    .badge-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-info i {
+        font-size: 11px;
+    }
+    
+    .badge-secondary {
+        background: #6c757d;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 3px;
+        font-size: 11px;
+    }
+    
+    /* تحسين عرض الجدول */
+    table th {
+        text-align: right;
+        white-space: nowrap;
+    }
+    
+    table td {
+        text-align: right;
+        vertical-align: middle;
+    }
+    
+    /* تنسيق أيقونات الإجراءات */
+    .action-group {
+        display: flex;
+        gap: 5px;
+        justify-content: flex-start;
+    }
+    
+    .action-group .btn-sm {
+        padding: 5px 8px;
+        font-size: 12px;
+    }
+    
+    /* تنسيق شريط البحث */
+    .search-form {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        align-items: center;
+    }
+    
+    .search-input {
+        flex: 1;
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s;
+        text-align: right;
+    }
+    
+    .search-input:focus {
+        border-color: #dc3545;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+    
+    /* تنسيق رأس الصفحة */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .search-form {
+            flex-direction: column;
+        }
+        
+        .search-form .btn {
+            width: 100%;
+        }
+        
+        table {
+            font-size: 13px;
+        }
+        
+        .action-group {
+            flex-direction: column;
+        }
+        
+        .action-group .btn-sm {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}

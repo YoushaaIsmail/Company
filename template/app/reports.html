@@ -1,0 +1,303 @@
+<!-- templates/app/company/reports.html -->
+{% extends 'company_base.html' %}
+{% load static %}
+
+{% block title %}التقارير - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-chart-bar"></i>
+        التقارير والإحصائيات
+    </h1>
+    <div class="company-stats">
+        <span class="stat-badge">
+            <i class="fas fa-calendar-alt"></i>
+            {{ date_from }} إلى {{ date_to }}
+        </span>
+    </div>
+</div>
+
+<!-- Report Type Tabs -->
+<div class="waybill-type-tabs">
+    <a href="?type=summary&date_from={{ date_from }}&date_to={{ date_to }}" 
+       class="tab {% if report_type == 'summary' %}active{% endif %}">
+        <i class="fas fa-chart-pie"></i> ملخص
+    </a>
+    <a href="?type=daily&date_from={{ date_from }}&date_to={{ date_to }}" 
+       class="tab {% if report_type == 'daily' %}active{% endif %}">
+        <i class="fas fa-calendar-day"></i> يومي
+    </a>
+    <a href="?type=destinations&date_from={{ date_from }}&date_to={{ date_to }}" 
+       class="tab {% if report_type == 'destinations' %}active{% endif %}">
+        <i class="fas fa-map-marker-alt"></i> الوجهات
+    </a>
+
+</div>
+
+<!-- Date Range Form -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-filter"></i> تحديد الفترة</h2>
+    </div>
+    <form method="GET" action="{% url 'app:company_reports' %}">
+        <input type="hidden" name="type" value="{{ report_type }}">
+        <div style="padding: 20px;">
+            <div class="filter-group">
+                <div class="date-range">
+                    <input type="date" name="date_from" class="filter-select" value="{{ date_from }}" required>
+                    <span>إلى</span>
+                    <input type="date" name="date_to" class="filter-select" value="{{ date_to }}" required>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sync-alt"></i> تحديث
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Report Content -->
+{% if report_type == 'summary' %}
+    <!-- Summary Report -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3><i class="fas fa-truck"></i> تذاكر عادية</h3>
+            <div class="number">{{ total_waybills }}</div>
+        </div>
+        <div class="stat-card">
+            <h3><i class="fas fa-file-export"></i> تذاكر خارجية</h3>
+            <div class="number">{{ total_waybills_out }}</div>
+        </div>
+        <div class="stat-card">
+            <h3><i class="fas fa-money-bill-wave"></i> إجمالي التكلفة</h3>
+            <div class="number">{{ total_cost|add:total_cost_out|floatformat:2 }} ر.س</div>
+        </div>
+        <div class="stat-card">
+            <h3><i class="fas fa-route"></i> إجمالي المسافة</h3>
+            <div class="number">{{ total_distance|add:total_distance_out }} كم</div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fas fa-truck"></i> تفاصيل التذاكر العادية</h2>
+            </div>
+            <div style="padding: 20px;">
+                <table class="report-table">
+                    <tr>
+                        <th>عدد التذاكر:</th>
+                        <td>{{ total_waybills }}</td>
+                    </tr>
+                    <tr>
+                        <th>إجمالي التكلفة:</th>
+                        <td>{{ total_cost|floatformat:2 }} ر.س</td>
+                    </tr>
+                    <tr>
+                        <th>متوسط التكلفة:</th>
+                        <td>{{ avg_cost|floatformat:2 }} ر.س</td>
+                    </tr>
+                    <tr>
+                        <th>إجمالي المسافة:</th>
+                        <td>{{ total_distance }} كم</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fas fa-file-export"></i> تفاصيل التذاكر الخارجية</h2>
+            </div>
+            <div style="padding: 20px;">
+                <table class="report-table">
+                    <tr>
+                        <th>عدد التذاكر:</th>
+                        <td>{{ total_waybills_out }}</td>
+                    </tr>
+                    <tr>
+                        <th>إجمالي التكلفة:</th>
+                        <td>{{ total_cost_out|floatformat:2 }} ر.س</td>
+                    </tr>
+                    <tr>
+                        <th>إجمالي المسافة:</th>
+                        <td>{{ total_distance_out }} كم</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+{% elif report_type == 'daily' %}
+    <!-- Daily Report -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-calendar-day"></i> التقرير اليومي</h2>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>تذاكر عادية</th>
+                        <th>تذاكر خارجية</th>
+                        <th>إجمالي التذاكر</th>
+                        <th>تكلفة عادية</th>
+                        <th>تكلفة خارجية</th>
+                        <th>إجمالي التكلفة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in daily_stats %}
+                    <tr>
+                        <td><strong>{{ stat.date }}</strong></td>
+                        <td>{{ stat.waybills_count }}</td>
+                        <td>{{ stat.waybills_out_count }}</td>
+                        <td>{{ stat.waybills_count|add:stat.waybills_out_count }}</td>
+                        <td>{{ stat.total_cost|floatformat:2 }} ر.س</td>
+                        <td>{{ stat.total_cost_out|floatformat:2 }} ر.س</td>
+                        <td><strong>{{ stat.total_cost|add:stat.total_cost_out|floatformat:2 }} ر.س</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+{% elif report_type == 'destinations' %}
+    <!-- Destinations Report -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-map-marker-alt"></i> أفضل الوجهات</h2>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الوجهة</th>
+                        <th>عدد التذاكر</th>
+                        <th>إجمالي التكلفة</th>
+                        <th>متوسط التكلفة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dest in top_destinations %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ dest.toCity__name }}</strong></td>
+                        <td><span class="badge badge-primary">{{ dest.count }}</span></td>
+                        <td>{{ dest.total_cost|floatformat:2 }} ر.س</td>
+                        <td>{{ dest.avg_cost|floatformat:2 }} ر.س</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+{% elif report_type == 'drivers' %}
+    <!-- Drivers Report -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-users"></i> أفضل السائقين</h2>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>اسم السائق</th>
+                        <th>رقم الهاتف</th>
+                        <th>عدد الرحلات</th>
+                        <th>إجمالي التكلفة</th>
+                        <th>إجمالي المسافة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for driver in top_drivers %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ driver.Driver__name }}</strong></td>
+                        <td>{{ driver.Driver__phone|default:"--" }}</td>
+                        <td><span class="badge badge-primary">{{ driver.count }}</span></td>
+                        <td>{{ driver.total_cost|floatformat:2 }} ر.س</td>
+                        <td>{{ driver.total_distance }} كم</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+<!-- Export Buttons -->
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h2><i class="fas fa-download"></i> تصدير التقرير</h2>
+    </div>
+    <div style="padding: 20px; display: flex; gap: 15px; justify-content: center;">
+        <button class="btn btn-success" onclick="window.print()">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+
+    </div>
+</div>
+
+<style>
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .report-table th,
+    .report-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .report-table th {
+        text-align: right;
+        color: #666;
+        font-weight: 600;
+        width: 200px;
+    }
+    
+    .text-center {
+        text-align: center;
+    }
+    
+    @media print {
+        .navbar, .footer, .btn, .filter-group, .waybill-type-tabs {
+            display: none !important;
+        }
+        
+        .card {
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+    }
+</style>
+
+<script>
+    // Auto-submit form when date changes
+    document.querySelectorAll('input[type="date"]').forEach(input => {
+        input.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+</script>
+{% endblock %}

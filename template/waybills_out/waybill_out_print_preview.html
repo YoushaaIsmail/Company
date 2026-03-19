@@ -1,0 +1,392 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>طباعة تذكرة الشحن الصادرة #{{ waybill.id }}</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 9.1pt; /* 7pt * 1.3 = 9.1pt (زيادة 30%) */
+    margin: 0;
+    padding: 14px; /* تقليل للتعويض */
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: #f0f0f0;
+}
+
+/* الخلفية */
+.page-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+    z-index: -1;
+    opacity: 1;
+    image-rendering: crisp-edges;
+    background-color: #ffffff;
+}
+
+/* الحاوية - تقليل العرض */
+.a4-container {
+    width: 17.5cm; /* تقليل من 19cm */
+    max-width: 17.5cm;
+    padding: 0.4cm; /* تقليل */
+    margin: 0 auto;
+    position: relative;
+    background: rgba(255, 255, 255, 0);
+    box-shadow: 0 0 30px rgba(0,0,0,0.3);
+    border-radius: 8px;
+}
+
+/* HEADER - زيادة 30% */
+.header {
+    text-align: center;
+    margin-bottom: 5px;
+    border-bottom: 2px solid #dc3545;
+    padding-bottom: 3px;
+}
+.header h2 {
+    font-size: 14.3pt; /* 11pt * 1.3 */
+    color: #dc3545;
+    margin: 2px;
+    text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+}
+.waybill-id {
+    font-size: 7.8pt; /* 6pt * 1.3 */
+    color: #333;
+    font-weight: bold;
+}
+
+.main-grid {
+    display: table;
+    width: 100%;
+}
+.grid-row {
+    display: table-row;
+}
+.grid-cell {
+    display: table-cell;
+    padding: 3px;
+    vertical-align: top;
+}
+
+/* BOX - زيادة 30% */
+.info-box {
+    border: 1.3px solid #dc3545;
+    border-radius: 4px;
+    margin-bottom: 5.2px;
+    background: white;
+    box-shadow: 0 2.6px 5.2px rgba(0,0,0,0.1);
+}
+.info-box-header {
+    background: #dc3545;
+    color: white;
+    padding: 2.6px 6.5px;
+    font-weight: bold;
+    font-size: 9.1pt; /* 7pt * 1.3 */
+    display: flex;
+    justify-content: space-between;
+}
+.info-box-content {
+    padding: 5.2px;
+    background: white;
+}
+
+/* TABLE - زيادة 30% */
+.info-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.45pt; /* 6.5pt * 1.3 */
+    background: white;
+}
+.info-table td {
+    padding: 2.6px 3.9px;
+    border-bottom: 1px solid #f0f0f0;
+}
+.label {
+    font-weight: bold;
+    color: #333;
+    width: 30%;
+    background: #f0f0f0;
+    text-align: center;
+    font-size: 7.8pt; /* 6pt * 1.3 */
+}
+.Content {
+    text-align: center;
+    font-weight: 500;
+}
+
+/* ROUTE - زيادة 30% */
+.route {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3.9px;
+    background: #f8f9fa;
+    border-radius: 4px;
+    border: 1.3px solid #dee2e6;
+}
+.city {
+    text-align: center;
+    flex: 2;
+}
+.city-name {
+    font-weight: bold;
+    font-size: 10.4pt; /* 8pt * 1.3 */
+    color: #dc3545;
+}
+.city-label {
+    font-size: 5.2pt; /* 4pt * 1.3 */
+    color: #666;
+}
+.arrow {
+    flex: 1;
+    text-align: center;
+    font-size: 15.6pt; /* 12pt * 1.3 */
+    color: #dc3545;
+}
+
+/* BADGES - زيادة 30% */
+.distance-badge, .cost-badge {
+    padding: 2.6px 7.8px;
+    border-radius: 4px;
+    font-size: 6.5pt; /* 5pt * 1.3 */
+    display: inline-block;
+    margin: 0 1.3px;
+    font-weight: bold;
+}
+.distance-badge {
+    background: #28a745;
+    color: white;
+}
+.cost-badge {
+    background: #667eea;
+    color: white;
+}
+
+/* FOOTER - زيادة 30% */
+.footer {
+    margin-top: 6.5px;
+    border-top: 2.6px dashed #dc3545;
+    display: table;
+    width: 100%;
+    background: white;
+    padding: 3.9px 0;
+}
+.signature {
+    display: table-cell;
+    width: 30%;
+    text-align: center;
+    font-size: 7.8pt; /* 6pt * 1.3 */
+}
+.signature-line {
+    border-top: 2.6px solid #333;
+    width: 60%;
+    margin: 10.4px auto 2.6px;
+}
+
+/* BUTTONS - زيادة 30% */
+.print-controls {
+    text-align: center;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 10;
+}
+.btn {
+    padding: 8px 20px;
+    font-size: 13pt; /* 10pt * 1.3 */
+    border: none;
+    border-radius: 6.5px;
+    cursor: pointer;
+    margin: 0 5px;
+    font-weight: bold;
+    box-shadow: 0 2.6px 6.5px rgba(0,0,0,0.2);
+}
+.btn-print {
+    background: #dc3545;
+    color: white;
+}
+.btn-close {
+    background: #6c757d;
+    color: white;
+}
+
+/* BILINGUAL - زيادة 30% */
+.bilingual-row {
+    display: flex;
+    justify-content: space-between;
+}
+.bilingual-cell {
+    width: 48%;
+}
+.bilingual-divider {
+    width: 1.3px;
+    background: #dc3545;
+    margin: 0 3px;
+}
+.arabic-text {
+    font-family: 'Traditional Arabic', serif;
+    direction: rtl;
+    text-align: right;
+}
+
+/* ACKNOWLEDGMENT - زيادة 30% */
+.acknowledgment {
+    text-align: center;
+    font-size: 7.8pt; /* 6pt * 1.3 */
+    margin: 6.5px 0;
+    padding: 6.5px;
+    background: white;
+    border-radius: 4px;
+    border: 1.3px solid #dc3545;
+    font-weight: bold;
+}
+
+/* ملاحظة العميل - زيادة 30% */
+.client-note {
+    margin-top: 3.9px;
+    padding: 3.9px;
+    background: white;
+    text-align: center;
+    font-size: 6.5pt; /* 5pt * 1.3 */
+    border: 1.3px solid #17a2b8;
+    border-radius: 4px;
+}
+
+/* تحسين العرض على الشاشات المختلفة */
+@media (max-width: 21cm) {
+    .a4-container {
+        width: 100%;
+        padding: 0.3cm;
+    }
+}
+
+@media print {
+    .print-controls {
+        display: none;
+    }
+    body {
+        padding: 0;
+        background: white;
+    }
+    .a4-container {
+        box-shadow: none;
+        background: white;
+    }
+    @page {
+        margin: 0.5cm;
+    }
+}
+</style>
+</head>
+
+<body>
+<!-- صورة الخلفية -->
+<img src="{% static 'waybill-bg.jpg' %}" class="page-bg" alt="background" loading="eager">
+
+<div class="print-controls">
+<button onclick="window.print()" class="btn btn-print">🖨️ طباعة</button>
+<button onclick="window.close()" class="btn btn-close">✖️ إغلاق</button>
+</div>
+
+<div class="a4-container">
+
+<!-- HEADER -->
+<div class="header">
+<h2>OUT WAYBILL / وثيقة شحن صادرة</h2>
+<div class="waybill-id">#{{ waybill.id }} | {{ waybill.created_at|date:"Y-m-d" }}</div>
+</div>
+
+<!-- ROW 1: معلومات التذكرة والمسار -->
+<div class="main-grid">
+<div class="grid-row">
+<div class="grid-cell third">
+<div class="info-box">
+<div class="info-box-header"><span>📄 Waybill</span><span>معلومات التذكرة</span></div>
+<div class="info-box-content">
+<table class="info-table">
+<tr><td class="label">SO</td><td>{{ waybill.SalesOrder }}</td><td class="label">رقم الطلب</td></tr>
+<tr><td class="label">Office</td><td>{{ waybill.SalesOffice }}</td><td class="label">المكتب</td></tr>
+<tr><td colspan="3" style="padding:2px;">
+<div class="route">
+<div class="city"><span class="city-name">{{ waybill.fromCity.name }}</span><div class="city-label">من</div></div>
+<div class="arrow">←</div>
+<div class="city"><span class="city-name">{{ waybill.toCity.name }}</span><div class="city-label">إلى</div></div>
+</div>
+</td></tr>
+</table>
+</div></div></div></div>
+
+<!-- ROW 2: الشركة والسائق -->
+<div class="grid-row">
+<div class="grid-cell third">
+<div class="info-box">
+<div class="info-box-header"><span>🏢 Company/Driver</span><span>الشركة والسائق</span></div>
+<div class="info-box-content">
+<table class="info-table">
+<tr><td class="label">Company</td><td>{{ waybill.Comapny.name|truncatechars:15 }}</td><td class="label">الشركة</td></tr>
+<tr><td class="label">Driver</td><td>{{ waybill.fullnameDriver|truncatechars:12 }}</td><td class="label">السائق</td></tr>
+<tr><td class="label">ID</td><td>{{ waybill.idNumberDriver }}</td><td class="label">الهوية</td></tr>
+<tr><td class="label">Phone</td><td>{{ waybill.phoneDriver }}</td><td class="label">الهاتف</td></tr>
+</table>
+</div></div></div></div>
+
+<!-- ROW 3: المركبة والمسافة والتكلفة -->
+<div class="grid-row">
+<div class="grid-cell third">
+<div class="info-box">
+<div class="info-box-header"><span>🚛 Vehicle/Trip</span><span>المركبة والرحلة</span></div>
+<div class="info-box-content">
+<table class="info-table">
+<tr><td class="label">Car</td><td>{{ waybill.kindCar }} - {{ waybill.IDCar }}</td><td class="label">السيارة</td></tr>
+<tr><td class="label">Distance</td><td><span class="distance-badge">{{ waybill.DistanceKM }} كم</span></td><td class="label">المسافة</td></tr>
+<tr><td class="label">Cost</td><td><span class="cost-badge">{{ waybill.Cost|floatformat:0 }} ريال</span></td><td class="label">التكلفة</td></tr>
+</table>
+</div></div></div></div>
+
+<!-- الملاحظات (إذا وجدت) -->
+{% if waybill.DeliveryNots %}
+<div class="grid-row"><div class="grid-cell">
+<div class="info-box">
+<div class="info-box-header"><span>📝 Notes</span><span>ملاحظات</span></div>
+<div class="info-box-content">{{ waybill.DeliveryNots|truncatechars:50 }}</div>
+</div></div></div>
+{% endif %}
+</div> <!-- end main-grid -->
+
+<!-- إقرار السائق -->
+<div class="acknowledgment">
+أتعهد أنا السائق {{ waybill.fullnameDriver }} بتوصيل الحمولة سليمة إلى وجهتها.
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<div class="signature"><div class="signature-line"></div>توقيع السائق<br>{{ waybill.fullnameDriver|truncatechars:10 }}</div>
+<div class="signature"><div class="signature-line"></div>توقيع المستلم<br><small>Receiver</small></div>
+<div class="signature"><div class="signature-line"></div>توقيع المسؤول<br><small>Officer</small></div>
+</div>
+
+<!-- ملاحظة للعميل -->
+<div class="client-note">
+<strong>عزيزي العميل:</strong> يرجى التوقيع والختم / <strong>Dear Customer:</strong> Please sign & stamp
+</div>
+</div> <!-- end a4-container -->
+
+<script>
+document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="p"){e.preventDefault();window.print();}});
+</script>
+</body>
+</html>

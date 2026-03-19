@@ -1,0 +1,443 @@
+{% extends 'base.html' %}
+
+{% block title %}تذكير الصيانة الدورية{% endblock %}
+
+{% block extra_css %}
+<style>
+    .reminder-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .reminder-table th {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        font-weight: 500;
+        padding: 15px 12px;
+        font-size: 14px;
+    }
+    
+    .reminder-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: #555;
+    }
+    
+    .reminder-table tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .reminder-table tr.normal {
+        background-color: #d4edda;
+    }
+    
+    .reminder-table tr.warning {
+        background-color: #fff3cd;
+    }
+    
+    .reminder-table tr.danger {
+        background-color: #f8d7da;
+    }
+    
+    .reminder-table tr.normal:hover,
+    .reminder-table tr.warning:hover,
+    .reminder-table tr.danger:hover {
+        filter: brightness(0.95);
+    }
+    
+    .badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    
+    .badge.normal {
+        background: #28a745;
+        color: white;
+    }
+    
+    .badge.warning {
+        background: #ffc107;
+        color: #333;
+    }
+    
+    .badge.danger {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .btn-reminder {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        padding: 6px 16px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-size: 13px;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: none;
+        cursor: pointer;
+    }
+    
+    .btn-reminder:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        color: white;
+    }
+    
+    .btn-reminder i {
+        font-size: 12px;
+    }
+    
+    .stats-mini-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .stats-mini-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+    
+    .stats-mini-info h3 {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 5px;
+    }
+    
+    .stats-mini-info .number {
+        color: #333;
+        font-size: 24px;
+        font-weight: bold;
+    }
+    
+    .filter-section {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    
+    .filter-select {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        min-width: 150px;
+    }
+    
+    .filter-select:focus {
+        outline: none;
+        border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+    
+    @media (max-width: 768px) {
+        .reminder-table {
+            font-size: 12px;
+        }
+        
+        .reminder-table th,
+        .reminder-table td {
+            padding: 8px;
+        }
+        
+        .btn-reminder {
+            padding: 4px 8px;
+            font-size: 11px;
+        }
+        
+        .badge {
+            padding: 3px 6px;
+            font-size: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-bell" style="color: #dc3545;"></i>
+        تذكير الصيانة الدورية
+    </h1>
+    <div>
+        <a href="{% url 'app:maintenance_list' %}" class="btn btn-secondary">
+            <i class="fas fa-list"></i>
+            جميع سجلات الصيانة
+        </a>
+        <a href="{% url 'app:maintenance_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i>
+            إضافة صيانة جديدة
+        </a>
+    </div>
+</div>
+
+<!-- إحصائيات سريعة -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 30px;">
+    <div class="stats-mini-card">
+        <div class="stats-mini-icon" style="background: linear-gradient(135deg, #28a745 0%, #218838 100%);">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stats-mini-info">
+            <h3>حالة جيدة</h3>
+            <div class="number" style="color: #28a745;">
+                {{ reminders|length }} قطعة
+            </div>
+        </div>
+    </div>
+    
+    <div class="stats-mini-card">
+        <div class="stats-mini-icon" style="background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stats-mini-info">
+            <h3>تحتاج تنبيه</h3>
+            <div class="number" style="color: #ffc107;">
+                {{ reminders|length }} قطعة
+            </div>
+        </div>
+    </div>
+    
+    <div class="stats-mini-card">
+        <div class="stats-mini-icon" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);">
+            <i class="fas fa-times-circle"></i>
+        </div>
+        <div class="stats-mini-info">
+            <h3>حالة خطر</h3>
+            <div class="number" style="color: #dc3545;">
+                {{ reminders|length }} قطعة
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- قسم الفلترة (اختياري) -->
+<div class="filter-section">
+    <i class="fas fa-filter" style="color: #666;"></i>
+    <span style="color: #666;">تصفية حسب:</span>
+    
+    <select class="filter-select" id="carFilter">
+        <option value="">جميع السيارات</option>
+        {% for item in reminders %}
+            <option value="{{ item.maintenance.Car.id }}">{{ item.maintenance.Car.IDCar }}</option>
+        {% endfor %}
+    </select>
+    
+    <select class="filter-select" id="alertFilter">
+        <option value="">جميع الحالات</option>
+        <option value="normal">جيد</option>
+        <option value="warning">تنبيه</option>
+        <option value="danger">خطر</option>
+    </select>
+    
+    <button class="btn btn-secondary btn-sm" onclick="applyFilters()">
+        <i class="fas fa-search"></i>
+        تطبيق
+    </button>
+</div>
+
+<!-- جدول التذكيرات -->
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-tools"></i>
+            قطع الغيار التي تحتاج صيانة
+        </h2>
+        <span class="badge badge-primary">
+            إجمالي: {{ reminders|length }}
+        </span>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="reminder-table">
+            <thead>
+                <tr>
+                    <th>السيارة</th>
+                    <th>القطعة</th>
+                    <th>النوع</th>
+                    <th>آخر صيانة</th>
+                    <th>القيمة الحالية</th>
+                    <th>حد التنبيه</th>
+                    <th>حد التغيير</th>
+                    <th>الحالة</th>
+                    <th>الإجراء</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in reminders %}
+                <tr class="{{ item.alert_level }}" data-car="{{ item.maintenance.Car.id }}" data-alert="{{ item.alert_level }}">
+                    <td>
+                        <strong>{{ item.maintenance.Car.IDCar }}</strong>
+                        <br>
+                        <small style="color: #666;">{{ item.maintenance.Car.kind }}</small>
+                    </td>
+                    <td>
+                        <strong>{{ item.maintenance.Equipment.name }}</strong>
+                        <br>
+                        <small style="color: #666;">{{ item.maintenance.Equipment.model }}</small>
+                    </td>
+                    <td>
+                        {{ item.maintenance.Equipment.type.name }}
+                        <br>
+                        <small style="color: #666;">
+                            {% if item.maintenance.Equipment.type.Counttype == 'Time' %}
+                                <i class="fas fa-clock"></i> وقت
+                            {% else %}
+                                <i class="fas fa-road"></i> مسافة
+                            {% endif %}
+                        </small>
+                    </td>
+                    <td>{{ item.maintenance.date|date:"Y-m-d" }}</td>
+                    <td>
+                        <strong>{{ item.elapsed }}</strong>
+                        <br>
+                        <small style="color: #666;">
+                            {% if item.maintenance.Equipment.type.Counttype == 'Time' %}
+                                يوم
+                            {% else %}
+                                كم
+                            {% endif %}
+                        </small>
+                    </td>
+                    <td>{{ item.maintenance.Equipment.CounttoNotif }}</td>
+                    <td>{{ item.maintenance.Equipment.CounttoChange }}</td>
+                    <td>
+                        <span class="badge {{ item.alert_level }}">
+                            {% if item.alert_level == 'danger' %}
+                                <i class="fas fa-times-circle"></i> خطر
+                            {% elif item.alert_level == 'warning' %}
+                                <i class="fas fa-exclamation-triangle"></i> تنبيه
+                            {% else %}
+                                <i class="fas fa-check-circle"></i> جيد
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{% url 'app:update_maintenance' item.maintenance.id %}" 
+                           class="btn-reminder"
+                           onclick="return confirm('هل أنت متأكد من إتمام هذه الصيانة؟')">
+                            <i class="fas fa-check"></i>
+                            تمت الصيانة
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <i class="fas fa-check-circle" style="font-size: 48px; color: #28a745;"></i>
+                            <h3 style="margin: 15px 0 5px;">لا توجد صيانات تحتاج تذكير</h3>
+                            <p style="color: #666;">جميع قطع الغيار في حالة جيدة</p>
+                            <a href="{% url 'app:maintenance_create' %}" class="btn btn-primary" style="margin-top: 15px;">
+                                <i class="fas fa-plus"></i>
+                                إضافة صيانة جديدة
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- جافاسكريبت للفلترة والإحصائيات -->
+<script>
+    function applyFilters() {
+        const carFilter = document.getElementById('carFilter').value;
+        const alertFilter = document.getElementById('alertFilter').value;
+        const rows = document.querySelectorAll('tbody tr');
+        
+        rows.forEach(row => {
+            const carMatch = !carFilter || row.dataset.car === carFilter;
+            const alertMatch = !alertFilter || row.dataset.alert === alertFilter;
+            
+            if (carMatch && alertMatch) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // تحديث الإحصائيات
+        updateStats();
+    }
+    
+    function updateStats() {
+        const visibleRows = document.querySelectorAll('tbody tr:not([style*="display: none"])');
+        const normalCount = document.querySelectorAll('tbody tr.normal:not([style*="display: none"])').length;
+        const warningCount = document.querySelectorAll('tbody tr.warning:not([style*="display: none"])').length;
+        const dangerCount = document.querySelectorAll('tbody tr.danger:not([style*="display: none"])').length;
+        
+        // تحديث الأرقام في البطاقات
+        const statNumbers = document.querySelectorAll('.stats-mini-info .number');
+        if (statNumbers.length >= 3) {
+            statNumbers[0].textContent = normalCount + ' قطعة';
+            statNumbers[1].textContent = warningCount + ' قطعة';
+            statNumbers[2].textContent = dangerCount + ' قطعة';
+        }
+    }
+    
+    // تهيئة الفلاتر
+    document.addEventListener('DOMContentLoaded', function() {
+        // جمع بيانات السيارات للفلتر
+        const carFilter = document.getElementById('carFilter');
+        const cars = new Set();
+        
+        document.querySelectorAll('tbody tr[data-car]').forEach(row => {
+            const carId = row.dataset.car;
+            const carText = row.querySelector('td:first-child strong').textContent;
+            if (!cars.has(carId)) {
+                cars.add(carId);
+                const option = document.createElement('option');
+                option.value = carId;
+                option.textContent = carText;
+                carFilter.appendChild(option);
+            }
+        });
+        
+        // إضافة مستمعي الأحداث للفلاتر
+        document.getElementById('carFilter').addEventListener('change', applyFilters);
+        document.getElementById('alertFilter').addEventListener('change', applyFilters);
+        
+        // تحديث الإحصائيات الأولية
+        updateStats();
+    });
+    
+    // رسالة تأكيد قبل تحديث الصيانة
+    document.querySelectorAll('.btn-reminder').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            if (!confirm('هل أنت متأكد من إتمام هذه الصيانة؟')) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+{% endblock %}

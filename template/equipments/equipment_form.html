@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tractor"></i>
+        {{ title }}
+    </h1>
+    <a href="{% url 'app:equipment_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة للقائمة
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-{% if button_text == 'إضافة' %}plus-circle{% else %}edit{% endif %}"></i> 
+            {{ title }}
+        </h2>
+    </div>
+    
+    <form method="POST" class="equipment-form" novalidate>
+        {% csrf_token %}
+        
+        <div style="padding: 20px;">
+            <!-- Display non-field errors -->
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Name Field -->
+            <div class="form-group {% if form.name.errors %}has-error{% endif %}">
+                <label for="{{ form.name.id_for_label }}" class="form-label">
+                    <i class="fas fa-tag"></i> {{ form.name.label }}
+                    <span class="required-star">*</span>
+                </label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <div class="error-message">
+                    {% for error in form.name.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Model Field -->
+            <div class="form-group {% if form.model.errors %}has-error{% endif %}">
+                <label for="{{ form.model.id_for_label }}" class="form-label">
+                    <i class="fas fa-cube"></i> {{ form.model.label }}
+                    <span class="required-star">*</span>
+                </label>
+                {{ form.model }}
+                {% if form.model.errors %}
+                <div class="error-message">
+                    {% for error in form.model.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Type Field -->
+            <div class="form-group {% if form.type.errors %}has-error{% endif %}">
+                <label for="{{ form.type.id_for_label }}" class="form-label">
+                    <i class="fas fa-tools"></i> {{ form.type.label }}
+                    <span class="required-star">*</span>
+                </label>
+                {{ form.type }}
+                {% if form.type.errors %}
+                <div class="error-message">
+                    {% for error in form.type.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Count to Notif Field -->
+            <div class="form-group {% if form.CounttoNotif.errors %}has-error{% endif %}">
+                <label for="{{ form.CounttoNotif.id_for_label }}" class="form-label">
+                    <i class="fas fa-bell"></i> {{ form.CounttoNotif.label }}
+                </label>
+                {{ form.CounttoNotif }}
+                {% if form.CounttoNotif.errors %}
+                <div class="error-message">
+                    {% for error in form.CounttoNotif.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small class="help-text">عدد مرات الاستخدام التي يتم عندها إرسال تنبيه</small>
+            </div>
+            
+            <!-- Count to Change Field -->
+            <div class="form-group {% if form.CounttoChange.errors %}has-error{% endif %}">
+                <label for="{{ form.CounttoChange.id_for_label }}" class="form-label">
+                    <i class="fas fa-exchange-alt"></i> {{ form.CounttoChange.label }}
+                </label>
+                {{ form.CounttoChange }}
+                {% if form.CounttoChange.errors %}
+                <div class="error-message">
+                    {% for error in form.CounttoChange.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small class="help-text">عدد مرات الاستخدام التي يتم عندها تغيير قطع الغيار</small>
+            </div>
+            
+            <!-- Form Buttons -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {{ button_text }}
+                </button>
+                <a href="{% url 'app:equipment_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i>
+                    إلغاء
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .form-group {
+        margin-bottom: 25px;
+    }
+    
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    
+    .required-star {
+        color: #dc3545;
+        margin-right: 3px;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s;
+        background: #fff;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+    
+    select.form-control {
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: left 12px center;
+        background-size: 16px;
+        padding-left: 40px;
+    }
+    
+    .help-text {
+        display: block;
+        margin-top: 5px;
+        color: #666;
+        font-size: 12px;
+    }
+    
+    .has-error .form-control {
+        border-color: #dc3545;
+        background-color: #fff8f8;
+    }
+    
+    .error-message {
+        margin-top: 5px;
+        color: #dc3545;
+        font-size: 13px;
+    }
+    
+    .error-message p {
+        margin: 2px 0;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .alert {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .alert-danger {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #f0f0f0;
+    }
+    
+    @media (max-width: 768px) {
+        .form-actions {
+            flex-direction: column;
+        }
+        
+        .form-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}

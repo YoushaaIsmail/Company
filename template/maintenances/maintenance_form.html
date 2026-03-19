@@ -1,0 +1,574 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block extra_css %}
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+    .select2-container--default .select2-selection--single {
+        height: 45px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 8px;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 43px;
+        left: 5px;
+        right: auto;
+    }
+    .select2-dropdown {
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+    }
+    
+    /* Stats Cards */
+    .stats-mini {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+    
+    .stat-mini-card {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #eee;
+    }
+    
+    .stat-mini-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+    }
+    
+    .stat-mini-info h4 {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 3px;
+    }
+    
+    .stat-mini-info .number {
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    /* معلومات إضافية للتعديل */
+    .info-card {
+        background: #d1ecf1;
+        border: 1px solid #bee5eb;
+        color: #0c5460;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tools" style="color: #dc3545;"></i>
+        {{ title }}
+    </h1>
+    <div>
+        {% if is_update %}
+        <a href="{% url 'app:maintenance_detail' maintenance.id %}" class="btn btn-info">
+            <i class="fas fa-eye"></i>
+            عرض التفاصيل
+        </a>
+        {% endif %}
+        <a href="{% url 'app:maintenance_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<!-- إحصائيات سريعة للمخزون (تظهر فقط في وضع الإضافة) -->
+{% if not is_update %}
+<div class="stats-mini">
+    <div class="stat-mini-card">
+        <div class="stat-mini-icon" style="background: #e3f2fd; color: #1976d2;">
+            <i class="fas fa-cogs"></i>
+        </div>
+        <div class="stat-mini-info">
+            <h4>إجمالي المعدات</h4>
+            <div class="number">{{ total_equipment }}</div>
+        </div>
+    </div>
+    
+    <div class="stat-mini-card">
+        <div class="stat-mini-icon" style="background: #e8f5e9; color: #388e3c;">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-mini-info">
+            <h4>المعدات المتاحة</h4>
+            <div class="number" style="color: #388e3c;">{{ available_count }}</div>
+        </div>
+    </div>
+    
+    <div class="stat-mini-card">
+        <div class="stat-mini-icon" style="background: #ffebee; color: #d32f2f;">
+            <i class="fas fa-times-circle"></i>
+        </div>
+        <div class="stat-mini-info">
+            <h4>غير متاحة</h4>
+            <div class="number" style="color: #d32f2f;">{{ out_of_stock_count }}</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- معلومات إضافية في حالة التعديل -->
+{% if is_update and stock_info %}
+<div class="info-card">
+    <i class="fas fa-info-circle" style="font-size: 24px;"></i>
+    <div>
+        <strong style="font-size: 16px;">معلومات المخزون الحالية:</strong><br>
+        <span style="display: flex; gap: 20px; margin-top: 5px; flex-wrap: wrap;">
+            <span>📦 إجمالي المشتريات: <strong>{{ stock_info.total_purchased }}</strong></span>
+            <span>🔧 دخلت الصيانة: <strong>{{ stock_info.total_maintenance }}</strong></span>
+            <span>✅ المتاح: <strong>{{ stock_info.available }}</strong></span>
+        </span>
+    </div>
+</div>
+{% endif %}
+
+<!-- رسالة توضيحية للإضافة -->
+{% if available_count == 0 and not is_update %}
+<div class="alert alert-warning" style="background: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+    <i class="fas fa-exclamation-triangle" style="font-size: 20px;"></i>
+    <div>
+        <strong>تنبيه:</strong> لا توجد معدات متاحة للصيانة حالياً. يجب إضافة طلبات شراء مكتملة أولاً.
+    </div>
+</div>
+{% endif %}
+
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-{% if is_update %}edit{% else %}plus-circle{% endif %}"></i> 
+            {{ title }}
+        </h2>
+        {% if is_update %}
+        <span class="badge badge-info">#{{ maintenance.id }}</span>
+        {% endif %}
+    </div>
+    
+    <form method="POST" class="maintenance-form" novalidate>
+        {% csrf_token %}
+        
+        <div style="padding: 30px;">
+            <!-- Display non-field errors -->
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Car Field -->
+            <div class="form-group {% if form.Car.errors %}has-error{% endif %}">
+                <label for="{{ form.Car.id_for_label }}" class="form-label">
+                    <i class="fas fa-truck"></i> {{ form.Car.label }}
+                    <span class="required-star">*</span>
+                </label>
+                <select name="Car" id="id_car" class="form-control select2" required>
+                    <option value="">--------- اختر السيارة ---------</option>
+                    {% for car in cars %}
+                    <option value="{{ car.id }}" {% if form.Car.value|stringformat:"s" == car.id|stringformat:"s" %}selected{% endif %}>
+                        {{ car.IDCar }} - {{ car.kind }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if form.Car.errors %}
+                <div class="error-message">
+                    {% for error in form.Car.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if is_update %}
+                <small class="help-text">السيارة الحالية: {{ maintenance.Car.IDCar }} - {{ maintenance.Car.kind }}</small>
+                {% endif %}
+            </div>
+            
+            <!-- Equipment Field -->
+            <div class="form-group {% if form.Equipment.errors %}has-error{% endif %}">
+                <label for="{{ form.Equipment.id_for_label }}" class="form-label">
+                    <i class="fas fa-cog"></i> {{ form.Equipment.label }}
+                    <span class="required-star">*</span>
+                </label>
+                <select name="Equipment" id="id_equipment" class="form-control select2" required>
+                    <option value="">--------- اختر المعدة ---------</option>
+                    
+                    {% if is_update and maintenance.Equipment %}
+                    <!-- في حالة التعديل، نعرض المعدة الحالية أولاً (حتى لو غير متاحة) -->
+                    <option value="{{ maintenance.Equipment.id }}" 
+                            selected
+                            data-available="{{ maintenance.Equipment.available_quantity }}">
+                        {{ maintenance.Equipment.name }} - {{ maintenance.Equipment.model }} 
+                        (الحالية - {% if maintenance.Equipment.available_quantity > 0 %}متوفر: {{ maintenance.Equipment.available_quantity }}{% else %}غير متوفرة{% endif %})
+                    </option>
+                    <option value="" disabled>────────── المعدات المتاحة ──────────</option>
+                    {% endif %}
+                    
+                    {% for equipment in equipments %}
+                    <option value="{{ equipment.id }}" 
+                            {% if form.Equipment.value|stringformat:"s" == equipment.id|stringformat:"s" and not is_update %}selected{% endif %}
+                            data-available="{{ equipment.available_quantity }}">
+                        {{ equipment.name }} - {{ equipment.model }} 
+                        ({% if equipment.available_quantity > 0 %}متوفر: {{ equipment.available_quantity }}{% else %}غير متوفر{% endif %})
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if form.Equipment.errors %}
+                <div class="error-message">
+                    {% for error in form.Equipment.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small class="help-text">
+                    <i class="fas fa-info-circle"></i>
+                    {% if is_update %}
+                    يمكنك تغيير المعدة أو إبقاء المعدة الحالية (تظهر المعدات المتاحة للاختيار)
+                    {% else %}
+                    تظهر فقط المعدات المتاحة للصيانة (التي لها رصيد أكبر من صفر)
+                    {% endif %}
+                </small>
+            </div>
+            
+            <!-- Part Field -->
+            <div class="form-group {% if form.partCar.errors %}has-error{% endif %}">
+                <label for="{{ form.partCar.id_for_label }}" class="form-label">
+                    <i class="fas fa-car-side"></i> {{ form.partCar.label }}
+                    <span class="required-star">*</span>
+                </label>
+                <select name="partCar" id="id_partcar" class="form-control select2" required>
+                    <option value="">--------- اختر قطعة الغيار ---------</option>
+                    {% for part in parts %}
+                    <option value="{{ part.id }}" {% if form.partCar.value|stringformat:"s" == part.id|stringformat:"s" %}selected{% endif %}>
+                        {{ part.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if form.partCar.errors %}
+                <div class="error-message">
+                    {% for error in form.partCar.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if is_update %}
+                <small class="help-text">قطعة الغيار الحالية: {{ maintenance.partCar.name }}</small>
+                {% endif %}
+            </div>
+            
+            <div class="form-group {% if form.date.errors %}has-error{% endif %}">
+    <label for="{{ form.date.id_for_label }}" class="form-label">
+        <i class="fas fa-calendar-alt"></i> {{ form.date.label }}
+        <span class="required-star">*</span>
+    </label>
+    
+    <div style="position: relative;">
+        {{ form.date }}
+        {% if form.date.value %}
+        <div style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #666; font-size: 12px; background: white; padding: 0 5px; pointer-events: none;">
+            <i class="fas fa-clock"></i>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if form.date.errors %}
+    <div class="error-message">
+        {% for error in form.date.errors %}
+        <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <small class="help-text" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span>
+            <i class="fas fa-info-circle"></i>
+            {% if is_update %}
+                التاريخ والوقت الحالي: {{ maintenance.date|date:"Y-m-d H:i" }}
+            {% else %}
+                اختر تاريخ ووقت الصيانة (لا يمكن إدخال وقت في المستقبل)
+            {% endif %}
+        </span>
+        {% if form.date.value %}
+        <span style="color: #28a745;">
+            <i class="fas fa-check-circle"></i>
+            المحدد: {{ form.date.value|date:"Y-m-d H:i" }}
+        </span>
+        {% endif %}
+    </small>
+</div>
+            <!-- Quick Info -->
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h4 style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px; color: #17a2b8;">
+                    <i class="fas fa-info-circle"></i>
+                    معلومات مهمة:
+                </h4>
+                <ul style="list-style: none; padding-right: 20px;">
+                    <li style="margin-bottom: 5px;">✓ جميع الحقول المنجمة <span class="required-star">*</span> إجبارية</li>
+                    <li style="margin-bottom: 5px;">✓ تأكد من اختيار السيارة والمعدة وقطعة الغيار بشكل صحيح</li>
+                    <li style="margin-bottom: 5px;">✓ لا يمكن إدخال تاريخ في المستقبل</li>
+                    <li style="margin-bottom: 5px;">✓ لا يمكن تكرار نفس الصيانة لنفس السيارة في نفس التاريخ</li>
+                    {% if is_update %}
+                    <li>✓ يتم تحديث رصيد المعدات تلقائياً بعد تعديل الصيانة</li>
+                    {% else %}
+                    <li>✓ يتم تحديث رصيد المعدات تلقائياً بعد إضافة الصيانة</li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <!-- Form Buttons -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {{ button_text }}
+                </button>
+                {% if is_update %}
+                <a href="{% url 'app:maintenance_detail' maintenance.id %}" class="btn btn-info">
+                    <i class="fas fa-eye"></i>
+                    عرض التفاصيل
+                </a>
+                {% endif %}
+                <a href="{% url 'app:maintenance_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i>
+                    إلغاء
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .form-group {
+        margin-bottom: 25px;
+    }
+    
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    
+    .required-star {
+        color: #dc3545;
+        margin-right: 3px;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s;
+        background: #fff;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #28a745;
+        box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+    }
+    
+    .help-text {
+        display: block;
+        margin-top: 5px;
+        color: #666;
+        font-size: 12px;
+    }
+    
+    .has-error .form-control {
+        border-color: #dc3545;
+        background-color: #fff8f8;
+    }
+    
+    .error-message {
+        margin-top: 5px;
+        color: #dc3545;
+        font-size: 13px;
+    }
+    
+    .error-message p {
+        margin: 2px 0;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .alert {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .alert-danger {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+    
+    .alert-warning {
+        background-color: #fff3cd;
+        border: 1px solid #ffeeba;
+        color: #856404;
+    }
+    
+    .info-card {
+        background: #d1ecf1;
+        border: 1px solid #bee5eb;
+        color: #0c5460;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #f0f0f0;
+        flex-wrap: wrap;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .card {
+        animation: fadeIn 0.5s ease;
+    }
+    
+    @media (max-width: 768px) {
+        .stats-mini {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-actions {
+            flex-direction: column;
+        }
+        
+        .form-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- jQuery (required for Select2) -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- Select2 JS -->
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('.select2').select2({
+            width: '100%',
+            language: {
+                noResults: function() {
+                    return "لا توجد نتائج";
+                },
+                searching: function() {
+                    return "جاري البحث...";
+                }
+            }
+        });
+        
+        // رسالة تأكيد حسب وضع الإضافة أو التعديل
+        $('form').on('submit', function(e) {
+            var equipment = $('#id_equipment option:selected').text();
+            var action = "{{ button_text }}";
+            
+            var message = '';
+            if (action === 'تحديث') {
+                message = 'هل أنت متأكد من تحديث سجل الصيانة للمعدة: ' + equipment + '؟';
+            } else {
+                message = 'هل أنت متأكد من إضافة سجل الصيانة للمعدة: ' + equipment + '؟';
+            }
+            
+            if (!confirm(message)) {
+                e.preventDefault();
+            }
+        });
+        
+        // تحذير عند اختيار معدة غير متوفرة
+        $('#id_equipment').on('change', function() {
+            var selected = $(this).find('option:selected');
+            var available = selected.data('available');
+            var isCurrent = selected.text().includes('الحالية');
+            
+            if (available <= 0 && !isCurrent) {
+                alert('تحذير: المعدة المختارة غير متوفرة (الرصيد: ' + available + ')');
+            }
+        });
+        
+        // إظهار/إخفاء معلومات إضافية
+        {% if is_update %}
+        console.log('وضع التعديل - سجل الصيانة #{{ maintenance.id }}');
+        {% endif %}
+    });
+
+    $(document).ready(function() {
+        // تحويل الوقت إلى صيغة 12 ساعة للعرض
+        function formatTime12Hour(date) {
+            var hours = date.getHours();
+            var minutes = date.getMinutes();
+            var ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12; // الساعة 0 تصبح 12
+            return hours + ':' + (minutes < 10 ? '0' + minutes : minutes) + ' ' + ampm;
+        }
+        
+        // عند اختيار وقت
+        $('#id_date').on('change', function() {
+            var selectedValue = $(this).val();
+            if (selectedValue) {
+                var selectedDate = new Date(selectedValue);
+                console.log('الوقت المحدد:', formatTime12Hour(selectedDate));
+            }
+        });
+        
+        // تعيين الوقت الحالي عند تحميل الصفحة
+        var now = new Date();
+        var year = now.getFullYear();
+        var month = String(now.getMonth() + 1).padStart(2, '0');
+        var day = String(now.getDate()).padStart(2, '0');
+        var hours = String(now.getHours()).padStart(2, '0');
+        var minutes = String(now.getMinutes()).padStart(2, '0');
+        
+        // إذا لم تكن هناك قيمة محددة، استخدم الوقت الحالي
+        if (!$('#id_date').val()) {
+            $('#id_date').val(`${year}-${month}-${day}T${hours}:${minutes}`);
+        }
+    });
+</script>
+{% endblock %}

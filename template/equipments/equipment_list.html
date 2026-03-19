@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}قطع الغيار - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tractor"></i>
+        قطع الغيار
+        <small class="text-muted">({{ total_count }})</small>
+    </h1>
+    <a href="{% url 'app:equipment_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i>
+        إضافة قطع الغيار جديدة
+    </a>
+</div>
+
+<!-- Search and Filter Form -->
+<form method="GET" action="{% url 'app:equipment_list' %}" class="search-form" style="gap: 10px; flex-wrap: wrap;">
+    <div style="flex: 2; min-width: 200px;">
+        <input type="text" 
+               name="search" 
+               class="search-input" 
+               placeholder="بحث عن قطع الغيار..." 
+               value="{{ search_query }}">
+    </div>
+    
+    <div style="flex: 1; min-width: 150px;">
+        <select name="type" class="search-input" onchange="this.form.submit()">
+            <option value="">جميع الأنواع</option>
+            {% for type in equipment_types %}
+            <option value="{{ type.id }}" {% if type_filter == type.id|stringformat:"s" %}selected{% endif %}>
+                {{ type.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    
+    <button type="submit" class="btn btn-primary">
+        <i class="fas fa-search"></i>
+        بحث
+    </button>
+    
+    {% if search_query or type_filter %}
+    <a href="{% url 'app:equipment_list' %}" class="btn btn-secondary">
+        <i class="fas fa-times"></i>
+        إلغاء الفلتر
+    </a>
+    {% endif %}
+</form>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-tractor"></i> إجمالي قطع الغيار
+        </h3>
+        <div class="number">{{ total_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-exclamation-triangle" style="color: #ffc107;"></i> تحتاج تنبيه</h3>
+        <div class="number">0</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-sync-alt" style="color: #17a2b8;"></i> تحتاج تغيير</h3>
+        <div class="number">0</div>
+    </div>
+</div>
+
+<!-- Equipment Table -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> قائمة قطع الغيار</h2>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><i class="fas fa-tag"></i> الاسم</th>
+                    <th><i class="fas fa-cube"></i> الموديل</th>
+                    <th><i class="fas fa-tools"></i> النوع</th>
+                    <th><i class="fas fa-bell"></i> تنبيه عند</th>
+                    <th><i class="fas fa-exchange-alt"></i> تغيير عند</th>
+                    <th><i class="fas fa-cogs"></i> الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for equipment in page_obj %}
+                <tr>
+                    <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
+                    <td>
+                        <strong>{{ equipment.name }}</strong>
+                    </td>
+                    <td>{{ equipment.model }}</td>
+                    <td>
+                        <span class="badge badge-info">{{ equipment.type.name }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-warning">{{ equipment.CounttoNotif }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-primary">{{ equipment.CounttoChange }}</span>
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:equipment_detail' equipment.pk %}" 
+                               class="btn btn-info btn-sm"
+                               title="عرض التفاصيل">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:equipment_update' equipment.pk %}" 
+                               class="btn btn-warning btn-sm"
+                               title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:equipment_delete' equipment.pk %}" 
+                               class="btn btn-danger btn-sm"
+                               title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i class="fas fa-tractor"></i>
+                            <h3>لا توجد قطع الغيار</h3>
+                            <p>لم يتم إضافة أي قطع الغيار بعد. يمكنك إضافة قطع الغيار جديدة من خلال زر "إضافة قطع الغيار جديدة"</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if type_filter %}&type={{ type_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if type_filter %}&type={{ type_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-link active">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if type_filter %}&type={{ type_filter }}{% endif %}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if type_filter %}&type={{ type_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if type_filter %}&type={{ type_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

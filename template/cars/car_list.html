@@ -1,0 +1,315 @@
+<!-- directions: make in arabic -->
+{% extends 'base.html' %}
+
+{% block title %}السيارات - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-car"></i>
+        إدارة السيارات
+    </h1>
+    <a href="{% url 'app:car_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus-circle"></i>
+        إضافة سيارة جديدة
+    </a>
+</div>
+
+<!-- بطاقات الإحصائيات -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-car"></i> إجمالي السيارات</h3>
+        <div class="number">{{ total_cars }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-user-check"></i> السيارات المعينة</h3>
+        <div class="number">{{ assigned_cars }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-user-slash"></i> السيارات المتاحة</h3>
+        <div class="number">{{ available_cars }}</div>
+    </div>
+</div>
+
+<!-- نموذج البحث -->
+<form method="get" class="search-form">
+    <input type="text" name="search" class="search-input" 
+           placeholder="البحث بنوع السيارة أو رقم اللوحة أو اسم السائق..." 
+           value="{{ search_query }}">
+    <button type="submit" class="btn btn-primary">
+        <i class="fas fa-search"></i>
+        بحث
+    </button>
+    {% if search_query %}
+    <a href="{% url 'app:car_list' %}" class="btn btn-secondary">
+        <i class="fas fa-times"></i>
+        مسح
+    </a>
+    {% endif %}
+</form>
+
+<!-- جدول السيارات -->
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-list"></i>
+            قائمة السيارات
+        </h2>
+        <span class="badge badge-primary">صفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }}</span>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>نوع السيارة</th>
+                    <th>رقم اللوحة</th>
+                    <th>السائق المسند</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for car in page_obj %}
+                <tr>
+                    <td>{{ forloop.counter0|add:page_obj.start_index }}</td>
+                    <td>
+                        <strong>{{ car.kind }}</strong>
+                    </td>
+                    <td>{{ car.IDCar }}</td>
+                    <td>
+                        {% if car.hisdriver %}
+                        <a href="{% url 'app:driver_detail' car.hisdriver.pk %}" style="color: #dc3545; text-decoration: none;">
+                            {{ car.hisdriver.fullname }}
+                        </a>
+                        {% else %}
+                        <span class="badge badge-secondary">غير معين</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if car.hisdriver %}
+                        <span class="badge badge-success">
+                            <i class="fas fa-check-circle"></i> معينة
+                        </span>
+                        {% else %}
+                        <span class="badge badge-warning">
+                            <i class="fas fa-clock"></i> متاحة
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:car_maintenance_detail' car.pk %}" class="btn btn-info btn-sm" title="عرض">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:car_update' car.pk %}" class="btn btn-warning btn-sm" title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:assign_driver' car.pk %}" class="btn btn-primary btn-sm" title="تعيين سائق">
+                                <i class="fas fa-user-plus"></i>
+                            </a>
+                            <a href="{% url 'app:car_delete' car.pk %}" class="btn btn-danger btn-sm" title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="fas fa-car"></i>
+                            <h3>لا توجد سيارات</h3>
+                            <p>ابدأ بإضافة أول سيارة إلى النظام.</p>
+                            <a href="{% url 'app:car_create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus-circle"></i>
+                                إضافة سيارة
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- أزرار التنقل بين الصفحات -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الأولى">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="السابقة">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-item active">
+                <span class="page-link">{{ num }}</span>
+            </span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="التالية">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الأخيرة">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    /* تنسيقات إضافية */
+    .badge-success {
+        background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        color: #333;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-secondary {
+        background: #6c757d;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 3px;
+        font-size: 11px;
+    }
+    
+    table th {
+        text-align: right;
+        white-space: nowrap;
+    }
+    
+    table td {
+        text-align: right;
+        vertical-align: middle;
+    }
+    
+    .action-group {
+        display: flex;
+        gap: 5px;
+        justify-content: flex-start;
+    }
+    
+    .action-group .btn-sm {
+        padding: 5px 8px;
+        font-size: 12px;
+    }
+    
+    .search-form {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        align-items: center;
+    }
+    
+    .search-input {
+        flex: 1;
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s;
+        text-align: right;
+    }
+    
+    .search-input:focus {
+        border-color: #dc3545;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+    
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .search-form {
+            flex-direction: column;
+        }
+        
+        .search-form .btn {
+            width: 100%;
+        }
+        
+        table {
+            font-size: 13px;
+        }
+        
+        .action-group {
+            flex-direction: column;
+        }
+        
+        .action-group .btn-sm {
+            width: 100%;
+        }
+    }
+    
+    /* تنسيق أزرار التنقل */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        margin-top: 20px;
+    }
+    
+    .page-link {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        color: #dc3545;
+        text-decoration: none;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .page-link:hover {
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+    
+    .page-item.active .page-link {
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+</style>
+{% endblock %}

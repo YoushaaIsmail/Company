@@ -1,0 +1,266 @@
+<!-- directions: make in arabic and add phone -->
+{% extends 'base.html' %}
+
+{% block title %}{{ company.name }} - تفاصيل الشركة{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-building"></i>
+        {{ company.name }}
+        <small style="font-size: 14px; color: #999;">({{ company.User.username }})</small>
+    </h1>
+    <div class="action-group">
+        <a href="{% url 'app:company_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة إلى القائمة
+        </a>
+        <a href="{% url 'app:company_update' company.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:company_delete' company.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-calendar-alt"></i> عضو منذ</h3>
+        <div class="number">{{ company.User.date_joined|date:"Y-m-d" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-truck"></i> إجمالي تذاكر الشحن</h3>
+        <div class="number">{{ total_waybills }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-file-invoice"></i> تذاكر الشحن الصادرة</h3>
+        <div class="number">{{ total_waybills_out }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock"></i> آخر تسجيل دخول</h3>
+        <div class="number" style="font-size: 16px;">{{ company.User.last_login|date:"Y-m-d H:i"|default:"لم يسجل بعد" }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-info-circle"></i>
+            معلومات الشركة
+        </h2>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <tr>
+                <th style="width: 200px;">اسم الشركة:</th>
+                <td>{{ company.name }}</td>
+            </tr>
+            <tr>
+                <th>اسم المستخدم:</th>
+                <td>{{ company.User.username }}</td>
+            </tr>
+            <tr>
+                <th>رقم الهاتف:</th>
+                <td>
+                    {% if company.phone %}
+                    <span class="badge badge-info" style="font-size: 14px; padding: 8px 15px;">
+                        <i class="fas fa-phone"></i> {{ company.phone }}
+                    </span>
+                    {% else %}
+                    <span class="badge badge-secondary">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>البريد الإلكتروني:</th>
+                <td>{{ company.User.email|default:"-" }}</td>
+            </tr>
+            <tr>
+                <th>الحالة:</th>
+                <td>
+                    {% if company.User.is_active %}
+                    <span class="badge badge-success">
+                        <i class="fas fa-check-circle"></i> نشط
+                    </span>
+                    {% else %}
+                    <span class="badge badge-danger">
+                        <i class="fas fa-times-circle"></i> غير نشط
+                    </span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>صلاحية المشرف:</th>
+                <td>
+                    {% if company.User.is_admin %}
+                    <span class="badge badge-primary">نعم</span>
+                    {% else %}
+                    <span class="badge badge-secondary">لا</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>تاريخ الانضمام:</th>
+                <td>{{ company.User.date_joined|date:"Y-m-d H:i:s" }}</td>
+            </tr>
+            <tr>
+                <th>آخر تسجيل دخول:</th>
+                <td>{{ company.User.last_login|date:"Y-m-d H:i:s"|default:"لم يسجل بعد" }}</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- أحدث تذاكر الشحن -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-truck"></i>
+                أحدث تذاكر الشحن
+            </h2>
+            <span class="badge badge-primary">{{ total_waybills }} إجمالي</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرقم</th>
+                        <th>الفئة</th>
+                        <th>من/إلى</th>
+                        <th>التكلفة</th>
+                        <th>التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waybill in truck_waybills %}
+                    <tr>
+                        <td>#{{ waybill.id }}</td>
+                        <td>{{ waybill.Category }}</td>
+                        <td>{{ waybill.fromCity.name }} ← {{ waybill.toCity.name }}</td>
+                        <td>{{ waybill.Cost }} ريال</td>
+                        <td>{{ waybill.created_at|date:"Y-m-d" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-truck"></i>
+                                <p>لا توجد تذاكر شحن</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- أحدث تذاكر الشحن الصادرة -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-file-invoice"></i>
+                أحدث تذاكر الشحن الصادرة
+            </h2>
+            <span class="badge badge-info">{{ total_waybills_out }} إجمالي</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرقم</th>
+                        <th>الفئة</th>
+                        <th>السائق</th>
+                        <th>التكلفة</th>
+                        <th>التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waybill in truck_waybills_out %}
+                    <tr>
+                        <td>#{{ waybill.id }}</td>
+                        <td>{{ waybill.Category }}</td>
+                        <td>{{ waybill.fullnameDriver }}</td>
+                        <td>{{ waybill.Cost }} ريال</td>
+                        <td>{{ waybill.created_at|date:"Y-m-d" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-file-invoice"></i>
+                                <p>لا توجد تذاكر شحن صادرة</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* تنسيقات إضافية */
+    .badge-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-info i {
+        font-size: 12px;
+    }
+    
+    table th {
+        text-align: right;
+        background-color: #f8f9fa;
+        font-weight: 600;
+        color: #555;
+    }
+    
+    table td {
+        text-align: right;
+    }
+    
+    .action-group {
+        display: flex;
+        gap: 10px;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .action-group {
+            flex-direction: column;
+            width: 100%;
+        }
+        
+        .action-group .btn {
+            width: 100%;
+        }
+        
+        .row {
+            grid-template-columns: 1fr !important;
+        }
+    }
+    
+    /* تنسيق سهم الاتجاه */
+    td i.fa-arrow-left {
+        margin: 0 5px;
+        color: #dc3545;
+    }
+</style>
+{% endblock %}

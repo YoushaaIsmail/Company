@@ -1,0 +1,552 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Print Waybill #{{ waybill.id }}</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:Helvetica, Arial, sans-serif;
+font-size:9pt;
+margin:0;
+padding:0;
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+/* الخلفية */
+.page-bg{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:-1;
+}
+
+/* الحاوية */
+.a4-container{
+width:21cm;
+max-width:21cm;
+padding:1cm;
+position:relative;
+}
+
+/* HEADER */
+.header{
+text-align:center;
+margin-bottom:10px;
+border-bottom:2px solid #dc3545;
+padding-bottom:6px;
+background:rgba(255,255,255,0.85);
+border-radius:5px;
+}
+
+.header h1{
+font-size:16pt;
+color:#dc3545;
+}
+
+.header h2{
+font-size:11pt;
+color:#666;
+}
+
+.waybill-id{
+font-weight:bold;
+color:#888;
+}
+
+/* GRID */
+.main-grid{
+display:table;
+width:100%;
+}
+
+.grid-row{
+display:table-row;
+}
+
+.grid-cell{
+display:table-cell;
+padding:5px;
+vertical-align:top;
+}
+
+.half{
+width:50%;
+}
+
+.third{
+width:100%;
+}
+
+/* BOX */
+.info-box{
+border:1px solid #ddd;
+border-radius:4px;
+background:rgba(255,255,255,0.9);
+margin-bottom:6px;
+}
+
+.info-box-header{
+background:#dc3545;
+color:white;
+padding:4px 8px;
+font-weight:bold;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.info-box-content{
+padding:6px;
+}
+
+/* TABLE */
+.info-table{
+width:100%;
+border-collapse:collapse;
+font-size:8.5pt;
+}
+
+.info-table td{
+padding:3px 4px;
+border-bottom:1px solid #f0f0f0;
+}
+
+.info-table tr:last-child td{
+border-bottom:none;
+}
+
+.label{
+font-weight:bold;
+color:#555;
+
+width:35%;
+background:#634b4d45;
+text-align: center;
+}
+
+/* ROUTE */
+.route{
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:6px;
+background:rgba(248,249,250,0.7);
+border-radius:4px;
+}
+
+.city{
+text-align:center;
+flex:2;
+}
+
+.city-name{
+font-weight:bold;
+font-size:10pt;
+color:#dc3545;
+}
+
+.city-label{
+font-size:5pt;
+color:#666;
+text-transform:uppercase;
+}
+
+.arrow{
+flex:1;
+text-align:center;
+font-size:16pt;
+color:#dc3545;
+}
+
+/* CAR DETAILS */
+.car-details{
+display:flex;
+justify-content: center;
+gap:4px;
+margin-top:5px;
+}
+
+.car-badge{
+background:#17a2b8;
+color:white;
+padding:2px 6px;
+border-radius:3px;
+font-size:6pt;
+display:inline-block;
+}
+
+.car-info-item{
+font-size:7pt;
+padding:2px 0;
+}
+
+/* FINANCIAL */
+.financial{
+display:flex;
+gap:4px;
+margin-bottom:5px;
+}
+
+.fin-card{
+flex:1;
+text-align:center;
+color:white;
+padding:4px;
+border-radius:4px;
+}
+
+.cost{background:#667eea;}
+.dist{background:#28a745;}
+.rate{background:#17a2b8;}
+
+.fin-label{
+font-size:6pt;
+text-transform:uppercase;
+}
+
+.fin-value{
+font-weight:bold;
+font-size:9pt;
+}
+
+.fin-subtotal{
+display:flex;
+justify-content:space-between;
+font-size:7pt;
+padding:2px 0;
+border-top:1px solid #ddd;
+}
+
+.fin-total{
+display:flex;
+justify-content:space-between;
+font-size:8pt;
+font-weight:bold;
+padding:2px 0;
+}
+
+/* NOTES */
+.notes{
+background:#fff3cd;
+border:1px solid #ffeeba;
+padding:5px;
+border-radius:4px;
+font-size:8pt;
+}
+
+/* FOOTER */
+.footer{
+margin-top:10px;
+border-top:1px dashed #aaa;
+display:table;
+width:100%;
+}
+
+.signature{
+display:table-cell;
+width:30%;
+text-align:center;
+font-size:8pt;
+}
+
+.signature-line{
+border-top:1px solid #333;
+width:60%;
+margin:12px auto 3px;
+}
+
+/* BUTTONS */
+.print-controls{
+text-align:center;
+margin-bottom:20px;
+}
+
+.btn{
+padding:8px 20px;
+font-size:12pt;
+border:none;
+border-radius:5px;
+cursor:pointer;
+margin:0 5px;
+}
+
+.btn-print{
+background:#dc3545;
+color:white;
+}
+
+.btn-close{
+background:#6c757d;
+color:white;
+}
+.Content{
+    text-align: center;
+}
+/* BILINGUAL SUPPORT */
+.bilingual-row{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.bilingual-cell{
+width:48%;
+}
+
+.bilingual-divider{
+width:2px;
+background:#dc3545;
+margin:0 5px;
+opacity:0.3;
+}
+
+.arabic-text{
+font-family:'Traditional Arabic', 'Times New Roman', serif;
+direction:rtl;
+text-align:right;
+}
+
+/* PRINT */
+@media print{
+.print-controls{
+display:none;
+}
+body{
+padding:0.5cm;
+-webkit-print-color-adjust:exact;
+print-color-adjust:exact;
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- صورة الخلفية -->
+<img src="{% static 'waybill-bg.jpg' %}" class="page-bg">
+
+<!-- أزرار -->
+<div class="print-controls">
+<button onclick="window.print()" class="btn btn-print">🖨 Print</button>
+<button onclick="window.close()" class="btn btn-close">Close</button>
+</div>
+
+<div class="a4-container">
+
+<!-- HEADER - Bilingual -->
+<div class="header">
+<div class="bilingual-row">
+<div class="bilingual-cell">
+
+<h2>WAYBILL DOCUMENT</h2>
+</div>
+<div class="bilingual-divider"></div>
+<div class="bilingual-cell arabic-text">
+
+<h2>وثيقة تذكرة شحن</h2>
+</div>
+</div>
+<div class="waybill-id">
+<span>#{{ waybill.id }}</span> | <span class="arabic-text">رقم التذكرة</span>
+</div>
+</div>
+
+<!-- GRID -->
+<div class="main-grid">
+
+<!-- Row 1: Waybill Info + Company & Driver + Car Details -->
+<div class="grid-row">
+<!-- Waybill Info -->
+<div class="grid-cell third">
+<div class="info-box">
+<div class="info-box-header">
+<span>📄 Waybill Info</span>
+<span class="arabic-text">معلومات التذكرة</span>
+</div>
+<div class="info-box-content">
+<table class="info-table">
+<tr><td class="label">Category </td><td class="Content">{{ waybill.Category }}</td><td class="label"> صنف السيارة</td></tr>
+<tr><td class="label">Goods </td><td class="Content">{{ waybill.GoodsType }}</td><td class="label"> نوع الحمولة</td></tr>
+<tr>
+<div class="route">
+<div class="city">
+<div class="city-name">{{ waybill.fromCity.name }}</div>
+<div class="city-label">FROM / من</div>
+{% if waybill.fromCity.latitude %}
+<div style="font-size:5pt; color:#999;">{{ waybill.fromCity.latitude|floatformat:2 }}, {{ waybill.fromCity.longitude|floatformat:2 }}</div>
+{% endif %}
+</div>
+<div class="arrow">→</div>
+<div class="city">
+<div class="city-name">{{ waybill.toCity.name }}</div>
+<div class="city-label">TO / إلى</div>
+{% if waybill.toCity.latitude %}
+<div style="font-size:5pt; color:#999;">{{ waybill.toCity.latitude|floatformat:2 }}, {{ waybill.toCity.longitude|floatformat:2 }}</div>
+{% endif %}
+</div>
+</div></tr>
+</table>
+</div>
+</div>
+</div>
+
+
+</div>
+
+<div class="grid-row">
+
+<!-- Company & Driver -->
+<div class="grid-cell third">
+<div class="info-box">
+<div class="info-box-header">
+<span>🏢 Car & Driver</span>
+<span class="arabic-text">المركبة والسائق</span>
+</div>
+<div class="info-box-content">
+<table class="info-table">
+<tr><td class="label">Client </td><td class="Content">{{ waybill.Comapny.name }}</td><td class="label">  اسم العميل</td></tr>
+<tr><td class="label">Driver Name </td><td class="Content">{{ waybill.Driver.fullname }}</td><td class="label">  اسم السائق</td></tr>
+<tr><td class="label">ID </td><td class="Content">{{ waybill.Driver.idNumber }}</td><td class="label"> رقم الهوية</td></tr>
+<tr><td class="label">Phone </td><td class="Content">{{ waybill.Driver.phone }}</td><td class="label"> الهاتف</td></tr>
+<tr><td class="label">Nationality </td><td class="Content">{{ waybill.Driver.Nationality }}</td><td class="label"> الجنسية</td></tr>
+<tr><td class="label">DIST </td><td class="Content">{{ waybill.DistanceKM }} KM</td><td class="label"> المسافة</td></tr>
+
+<tr>
+<div class="info-box-content">
+{% with car=waybill.Driver.driver_Car.first %}
+{% if car %}
+
+<tr><td class="label">Car Kind /ID </td><td><div class="car-details">
+<span class="car-badge">{{ car.kind }}</span>
+<span class="car-badge" style="background:#28a745;">{{ car.IDCar }}</span>
+</div></td><td class="label">  نوع / رقم السيارة</td></tr>
+
+{% else %}
+<div style="text-align:center; padding:10px; color:#999;">
+<i>No car assigned / لا توجد سيارة مرتبطة</i>
+</div>
+{% endif %}
+{% endwith %}</div></tr>
+</table>
+</div>
+</div>
+</div>
+
+</div>
+
+
+{% if waybill.DeliveryNots %}
+<div class="grid-row">
+<div class="grid-cell">
+<div class="info-box">
+<div class="info-box-header">
+<span>📝 Delivery Notes</span>
+<span class="arabic-text">مذكرة التسليم</span>
+</div>
+<div class="info-box-content">
+<div class="bilingual-row">
+<div class="bilingual-cell">
+{{ waybill.DeliveryNots|truncatechars:60 }}
+</div>
+<div class="bilingual-divider"></div>
+
+</div>
+</div>
+</div>
+</div>
+</div>
+{% endif %}
+
+{% if waybill.AdditionalService %}
+<div class="grid-row">
+<div class="grid-cell">
+<div class="info-box">
+<div class="info-box-header">
+<span>📝 AdditionalService </span>
+<span class="arabic-text"> خدمات إضافية</span>
+</div>
+<div class="info-box-content">
+<div class="bilingual-row">
+<div class="bilingual-cell">
+{{ waybill.AdditionalService|truncatechars:60 }}
+</div>
+<div class="bilingual-divider"></div>
+
+</div>
+</div>
+</div>
+</div>
+</div>
+{% endif %}
+
+</div>
+<p style="text-align: center; font-size: x-small; ">
+اتعهد أنا السائق بتوصيل الحمولة سليمة إلى موقعها
+وأي تلف أو ضرر يحصل عليها أكون مسؤولاً عنه
+وألتزم بدفع التعويض الكامل.</p>
+<!-- FOOTER - Bilingual -->
+<div class="footer">
+<div class="signature">
+<div class="signature-line"></div>
+اسم و توقيع السائق<br>
+<strong>{{ waybill.Driver.fullname }}</strong>
+</div>
+<div class="signature">
+<div class="signature-line"></div>
+اسم و توقيع المستلم<br>
+</div>
+<div class="signature">
+<div class="signature-line"></div>
+اسم و توقيع المسؤول<br>
+</div>
+</div>
+
+<!-- Car Summary at Bottom -->
+{% with car=waybill.Driver.driver_Car.first %}
+{% if car %}
+<div style="margin-top:5px; padding:3px; background:rgba(23,162,184,0.1); border-radius:3px; text-align:center; font-size:7pt;">
+<span style="color:#17a2b8;">Dear Customer: Please write the receiver name,
+signature and company stamp.
+</span>
+<span style="margin:0 10px;">|</span>
+<span class="arabic-text" style="color:#17a2b8;">
+عزيزي العميل
+يرجى كتابة اسم المستلم وتوقيعه
+وختم الشركة المستلمة</span>
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Print Info - Bilingual -->
+<div style="text-align:center; font-size:6pt; color:#999; margin-top:5px;">
+🖨️ {% now "Y-m-d H:i" %} | Document #{{ waybill.id }} / وثيقة رقم {{ waybill.id }}
+</div>
+
+</div>
+
+<script>
+document.addEventListener("keydown",function(e){
+if((e.ctrlKey||e.metaKey)&&e.key==="p"){
+e.preventDefault();
+window.print();
+}
+});
+</script>
+
+</body>
+</html>

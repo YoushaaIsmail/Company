@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 500;
+        font-size: 14px;
+    }
+    
+    .form-group label i {
+        color: #dc3545;
+        margin-left: 5px;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        transition: all 0.3s;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+    
+    .form-control.error {
+        border-color: #dc3545;
+    }
+    
+    .error-message {
+        color: #dc3545;
+        font-size: 12px;
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #eee;
+    }
+    
+    .btn {
+        padding: 10px 25px;
+        border: none;
+        border-radius: 5px;
+        font-size: 14px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #5a6268;
+    }
+    
+    .help-text {
+        color: #666;
+        font-size: 12px;
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .required-field::after {
+        content: '*';
+        color: #dc3545;
+        margin-right: 3px;
+    }
+    
+    /* تنسيق Select2 */
+    .select2-container--default .select2-selection--single {
+        height: 40px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+    }
+    
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 38px;
+        padding-right: 12px;
+    }
+    
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 38px;
+    }
+    
+    @media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr;
+            gap: 0;
+        }
+        
+        .form-container {
+            padding: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-shopping-cart" style="color: #dc3545;"></i>
+        {{ title }}
+    </h1>
+</div>
+
+<div class="form-container">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+        <div class="message error" style="margin-bottom: 20px;">
+            <i class="fas fa-exclamation-circle"></i>
+            {% for error in form.non_field_errors %}
+                {{ error }}
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.shop.id_for_label }}">
+                    <i class="fas fa-store"></i>
+                    <span class="required-field">الورشة</span>
+                </label>
+                {{ form.shop }}
+                {% if form.shop.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ form.shop.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.equipment.id_for_label }}">
+                    <i class="fas fa-tools"></i>
+                    <span class="required-field">المعدة</span>
+                </label>
+                {{ form.equipment }}
+                {% if form.equipment.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ form.equipment.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.price.id_for_label }}">
+                    <i class="fas fa-money-bill"></i>
+                    <span class="required-field">السعر</span>
+                </label>
+                {{ form.price }}
+                {% if form.price.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ form.price.errors.0 }}
+                </div>
+                {% endif %}
+                <div class="help-text">
+                    <i class="fas fa-info-circle"></i>
+                    أدخل السعر بالعملة المحلية
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.count.id_for_label }}">
+                    <i class="fas fa-sort-numeric-up"></i>
+                    <span class="required-field">العدد</span>
+                </label>
+                {{ form.count }}
+                {% if form.count.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ form.count.errors.0 }}
+                </div>
+                {% endif %}
+                <div class="help-text">
+                    <i class="fas fa-info-circle"></i>
+                    عدد القطع المطلوبة
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.state.id_for_label }}">
+                    <i class="fas fa-tag"></i>
+                    حالة الطلب
+                </label>
+                {{ form.state }}
+                {% if form.state.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ form.state.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.date.id_for_label }}">
+                    <i class="fas fa-calendar"></i>
+                    <span class="required-field">تاريخ الطلب</span>
+                </label>
+                {{ form.date }}
+                {% if form.date.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ form.date.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="form-actions">
+            <a href="{% url 'app:orderbuy_list' %}" class="btn btn-secondary">
+                <i class="fas fa-times"></i>
+                إلغاء
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i>
+                حفظ
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- إضافة Select2 لتحسين القوائم المنسدلة -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        // تفعيل Select2
+        $('#id_shop, #id_equipment').select2({
+            language: {
+                noResults: function() {
+                    return "لا توجد نتائج";
+                },
+                searching: function() {
+                    return "جاري البحث...";
+                }
+            }
+        });
+        
+        // التحقق من صحة العدد عند الإدخال
+        $('#id_count').on('input', function() {
+            var value = parseInt($(this).val());
+            if (value < 1) {
+                $(this).val(1);
+            }
+        });
+        
+        // حساب الإجمالي (السعر * العدد) للعرض فقط
+        function calculateTotal() {
+            var price = parseFloat($('#id_price').val()) || 0;
+            var count = parseInt($('#id_count').val()) || 1;
+            var total = price * count;
+            $('.total-amount').text(total.toFixed(2));
+        }
+        
+        $('#id_price, #id_count').on('input', calculateTotal);
+        
+        // إضافة عرض الإجمالي
+        $('.form-actions').before(`
+            <div class="form-group" style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: bold; color: #333;">
+                        <i class="fas fa-calculator" style="color: #dc3545;"></i>
+                        الإجمالي:
+                    </span>
+                    <span class="total-amount" style="font-size: 20px; font-weight: bold; color: #dc3545;">0.00</span>
+                </div>
+            </div>
+        `);
+        
+        // حساب الإجمالي الأولي
+        calculateTotal();
+    });
+</script>
+{% endblock %}

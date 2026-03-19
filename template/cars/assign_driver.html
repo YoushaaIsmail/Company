@@ -1,0 +1,291 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}تعيين سائق للسيارة {{ car.kind }} - {{ car.IDCar }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-user-plus"></i>
+        تعيين سائق للسيارة
+    </h1>
+    <a href="{% url 'app:car_detail' car.pk %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة إلى تفاصيل السيارة
+    </a>
+</div>
+
+<div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- معلومات السيارة -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-car"></i>
+                معلومات السيارة
+            </h2>
+        </div>
+        <div class="card-body">
+            <table>
+                <tr>
+                    <th style="width: 120px;">نوع السيارة:</th>
+                    <td><strong>{{ car.kind }}</strong></td>
+                </tr>
+                <tr>
+                    <th>رقم اللوحة:</th>
+                    <td><strong>{{ car.IDCar }}</strong></td>
+                </tr>
+                <tr>
+                    <th>السائق الحالي:</th>
+                    <td>
+                        {% if car.hisdriver %}
+                        <span class="badge badge-success">{{ car.hisdriver.fullname }}</span>
+                        {% else %}
+                        <span class="badge badge-warning">لا يوجد سائق معين</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    
+    <!-- نموذج التعيين -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-user"></i>
+                {% if car.hisdriver %}تغيير{% else %}تعيين{% endif %} السائق
+            </h2>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 10px; color: #555; font-weight: 500; text-align: right;">
+                        اختر السائق:
+                    </label>
+                    <select name="driver_id" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; text-align: right;">
+                        <option value="">-- إلغاء تعيين السائق --</option>
+                        {% for driver in available_drivers %}
+                        <option value="{{ driver.pk }}" {% if car.hisdriver and car.hisdriver.pk == driver.pk %}selected{% endif %}>
+                            {{ driver.fullname }} - {{ driver.idNumber }} ({{ driver.phone }})
+                        </option>
+                        {% empty %}
+                        <option value="" disabled>لا يوجد سائقين متاحين</option>
+                        {% endfor %}
+                    </select>
+                    <small style="color: #999; display: flex; align-items: center; gap: 5px; margin-top: 5px;">
+                        <i class="fas fa-info-circle" style="color: #17a2b8;"></i>
+                        {{ available_drivers|length }} سائق متاح للتعيين
+                    </small>
+                </div>
+                
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;">
+                
+                <div style="display: flex; gap: 10px; justify-content: flex-start;">
+                    <a href="{% url 'app:car_detail' car.pk %}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i>
+                        إلغاء
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        {% if car.hisdriver %}تحديث{% else %}تعيين{% endif %} السائق
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- قائمة السائقين المتاحين -->
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-list"></i>
+            السائقين المتاحين
+        </h2>
+        <span class="badge badge-primary">{{ available_drivers|length }} متاح</span>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>الاسم الكامل</th>
+                    <th>رقم الهوية</th>
+                    <th>الجنسية</th>
+                    <th>رقم الهاتف</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for driver in available_drivers %}
+                <tr>
+                    <td><strong>{{ driver.fullname }}</strong></td>
+                    <td>{{ driver.idNumber }}</td>
+                    <td>{{ driver.Nationality }}</td>
+                    <td>{{ driver.phone }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">
+                        <div class="empty-state">
+                            <i class="fas fa-users"></i>
+                            <p>لا يوجد سائقين متاحين</p>
+                            <a href="{% url 'app:driver_create' %}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus-circle"></i>
+                                إضافة سائق جديد
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #f0f0f0;
+        text-align: right;
+    }
+    
+    .card-header h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 18px;
+    }
+    
+    .card-header h2 i {
+        color: #dc3545;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    table th {
+        text-align: right;
+        padding: 12px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    
+    table td {
+        text-align: right;
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: #555;
+    }
+    
+    .badge-success {
+        background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        color: #333;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 30px;
+        color: #999;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: #ddd;
+    }
+    
+    .btn-sm {
+        padding: 8px 15px;
+        font-size: 13px;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .page-header .btn {
+            width: 100%;
+        }
+        
+        .row {
+            grid-template-columns: 1fr !important;
+        }
+        
+        table {
+            font-size: 13px;
+        }
+        
+        table th, table td {
+            padding: 8px;
+        }
+        
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}

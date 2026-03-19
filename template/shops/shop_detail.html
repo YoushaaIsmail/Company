@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ shop.name }} - تفاصيل المتجر{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-store"></i>
+        {{ shop.name }}
+    </h1>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'app:shop_update' shop.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:shop_delete' shop.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+        <a href="{% url 'app:shop_export_phones' shop.pk %}" class="btn btn-success">
+            <i class="fas fa-download"></i>
+            تصدير الأرقام
+        </a>
+        <a href="{% url 'app:shop_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-store"></i> اسم المتجر</h3>
+        <div class="number">{{ shop.name }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-phone"></i> عدد الأرقام</h3>
+        <div class="number">{{ total_phones }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-hashtag"></i> المعرف</h3>
+        <div class="number">#{{ shop.id }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-phone-alt"></i> أرقام الهاتف</h2>
+    </div>
+    <div style="padding: 20px;">
+        {% if phone_numbers %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px;">
+            {% for phone in phone_numbers %}
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                <i class="fas fa-phone" style="font-size: 24px; margin-bottom: 10px; display: block;"></i>
+                <div style="font-size: 18px; font-weight: bold; direction: ltr;">{{ phone }}</div>
+                <div style="margin-top: 10px;">
+                    <a href="tel:{{ phone }}" class="btn btn-light btn-sm" style="color: #333; background: rgba(255,255,255,0.2); border: none; color: white;">
+                        <i class="fas fa-phone"></i> اتصال
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-phone-slash"></i>
+            <h3>لا توجد أرقام هواتف</h3>
+            <p>لم يتم إضافة أي أرقام هواتف لهذه المتجر</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-info-circle"></i> معلومات إضافية</h2>
+    </div>
+    <div style="padding: 20px;">
+        <table class="info-table">
+            <tr>
+                <th>اسم المتجر:</th>
+                <td><strong>{{ shop.name }}</strong></td>
+            </tr>
+            <tr>
+                <th>عدد أرقام الهاتف:</th>
+                <td><span class="badge badge-primary">{{ total_phones }}</span></td>
+            </tr>
+            {% if phone_numbers %}
+            <tr>
+                <th>الأرقام (مفصولة):</th>
+                <td>
+                    {% for phone in phone_numbers %}
+                    <span class="badge badge-info" style="margin-left: 5px; direction: ltr;">{{ phone }}</span>
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endif %}
+            <tr>
+                <th>تاريخ الإضافة:</th>
+                <td>{{ shop.created_at|date:"Y-m-d H:i"|default:"--" }}</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<style>
+    .info-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .info-table th {
+        text-align: right;
+        padding: 12px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        width: 200px;
+    }
+    
+    .info-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+    
+    .info-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .btn-light {
+        background: rgba(255,255,255,0.2);
+        border: 1px solid rgba(255,255,255,0.3);
+        color: white;
+    }
+    
+    .btn-light:hover {
+        background: rgba(255,255,255,0.3);
+    }
+    
+    @media (max-width: 768px) {
+        .info-table th {
+            width: 120px;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}تذاكر الشحن الصادرة - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-file-export"></i>
+        تذاكر الشحن الصادرة
+    </h1>
+    <div class="action-group">
+        <a href="{% url 'app:waybill_out_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle"></i> إضافة تذكرة جديدة
+        </a>
+    </div>
+</div>
+
+<!-- إحصائيات -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-file-export"></i> إجمالي التذاكر</h3>
+        <div class="number">{{ total_waybills }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-dollar-sign"></i> إجمالي التكلفة</h3>
+        <div class="number">{{ total_cost|floatformat:2 }} ريال</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-chart-line"></i> متوسط التكلفة</h3>
+        <div class="number">{{ avg_cost|floatformat:2 }} ريال</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-road"></i> إجمالي المسافة</h3>
+        <div class="number">{{ total_distance }} كم</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock"></i> آخر 30 يوم</h3>
+        <div class="number">{{ recent_waybills }}</div>
+    </div>
+</div>
+
+<!-- قائمة التذاكر -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> قائمة تذاكر الشحن الصادرة</h2>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>رقم أمر البيع</th>
+                    <th>مكتب المبيعات</th>
+                    <th>المسار</th>
+                    <th>الشركة</th>
+                    <th>السائق</th>
+                    <th>السيارة</th>
+                    <th>المسافة</th>
+                    <th>التكلفة</th>
+                    <th>التاريخ</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for waybill in waybills %}
+                <tr>
+                    <td>#{{ waybill.id }}</td>
+                    <td>{{ waybill.SalesOrder|truncatechars:15 }}</td>
+                    <td>{{ waybill.SalesOffice|truncatechars:15 }}</td>
+                    <td>
+                        <span class="badge badge-info">{{ waybill.fromCity.name|truncatechars:8 }}</span>
+                        <i class="fas fa-arrow-left"></i>
+                        <span class="badge badge-success">{{ waybill.toCity.name|truncatechars:8 }}</span>
+                    </td>
+                    <td>{{ waybill.Comapny.name|truncatechars:12 }}</td>
+                    <td>{{ waybill.fullnameDriver|truncatechars:12 }}</td>
+                    <td>{{ waybill.kindCar }} - {{ waybill.IDCar|truncatechars:8 }}</td>
+                    <td>{{ waybill.DistanceKM }} كم</td>
+                    <td><strong>{{ waybill.Cost|floatformat:2 }} ريال</strong></td>
+                    <td>{{ waybill.created_at|date:"Y-m-d" }}</td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:waybill_out_detail' waybill.pk %}" class="btn btn-info btn-sm" title="عرض">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:waybill_out_update' waybill.pk %}" class="btn btn-warning btn-sm" title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:waybill_out_delete' waybill.pk %}" class="btn btn-danger btn-sm" title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="11">
+                        <div class="empty-state">
+                            <i class="fas fa-file-export"></i>
+                            <h3>لا توجد تذاكر شحن صادرة</h3>
+                            <p>ابدأ بإضافة أول تذكرة شحن صادرة إلى النظام.</p>
+                            <a href="{% url 'app:waybill_out_create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus-circle"></i> إضافة تذكرة
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

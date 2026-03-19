@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ partcar.name }} - تفاصيل القطعة{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-car-side"></i>
+        {{ partcar.name }}
+    </h1>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'app:partcar_update' partcar.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:partcar_delete' partcar.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+        <a href="{% url 'app:partcar_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-tag"></i> اسم القطعة</h3>
+        <div class="number">{{ partcar.name }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-chart-line"></i> عدد مرات الاستخدام</h3>
+        <div class="number">{{ related_count|default:"0" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-calendar-alt"></i> تاريخ الإضافة</h3>
+        <div class="number" style="font-size: 18px;">{{ created_date|date:"Y-m-d"|default:"--" }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-info-circle"></i> معلومات إضافية</h2>
+    </div>
+    <div style="padding: 20px;">
+        <table class="info-table">
+            <tr>
+                <th>المعرف (ID):</th>
+                <td><span class="badge badge-info">{{ partcar.id }}</span></td>
+            </tr>
+            <tr>
+                <th>الاسم:</th>
+                <td><strong>{{ partcar.name }}</strong></td>
+            </tr>
+            <tr>
+                <th>عدد الحروف:</th>
+                <td>{{ partcar.name|length }} حرف</td>
+            </tr>
+            <tr>
+                <th>الحالة:</th>
+                <td>
+                    {% if related_count > 0 %}
+                    <span class="badge badge-success">مستخدمة</span>
+                    {% else %}
+                    <span class="badge badge-secondary">غير مستخدمة</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% if created_date %}
+            <tr>
+                <th>تاريخ الإضافة:</th>
+                <td>{{ created_date|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% endif %}
+            {% if updated_date %}
+            <tr>
+                <th>آخر تحديث:</th>
+                <td>{{ updated_date|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% endif %}
+        </table>
+    </div>
+</div>
+
+<!-- Related Items Section -->
+{% if related_items %}
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-link"></i> العناصر المرتبطة ({{ related_count }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>التفاصيل</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in related_items %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>--</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .info-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .info-table th {
+        text-align: right;
+        padding: 12px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        width: 200px;
+        border-radius: 5px 0 0 5px;
+    }
+    
+    .info-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+    
+    .info-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .badge-secondary {
+        background: #e0e0e0;
+        color: #666;
+    }
+    
+    @media (max-width: 768px) {
+        .info-table th {
+            width: 120px;
+        }
+    }
+</style>
+{% endblock %}

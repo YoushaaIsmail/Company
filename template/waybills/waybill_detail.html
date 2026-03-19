@@ -1,0 +1,271 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}تفاصيل تذكرة الشحن #{{ waybill.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-truck"></i>
+        تذكرة الشحن #{{ waybill.id }}
+        <small style="font-size: 14px; color: #999;">{{ waybill.created_at|date:"Y-m-d H:i" }}</small>
+    </h1>
+    <div class="action-group">
+        <a href="{% url 'app:waybill_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة إلى القائمة
+        </a>
+    
+        <a href="{% url 'app:waybill_print_preview' waybill.pk %}" class="btn btn-info" target="_blank">
+            <i class="fas fa-eye"></i>
+            معاينة الطباعة
+        </a>
+        <a href="{% url 'app:waybill_print_preview2' waybill.pk %}" class="btn btn-info" target="_blank">
+            <i class="fas fa-eye"></i>
+            طباعة بدون بيانات مالية
+        </a>
+        <a href="{% url 'app:waybill_print_preview3' waybill.pk %}" class="btn btn-info" target="_blank">
+            <i class="fas fa-eye"></i>
+            طباعة المسافة فقط
+        </a>
+        <a href="{% url 'app:waybill_update' waybill.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:waybill_delete' waybill.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+    </div>
+</div>
+
+<div class="row" style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+    <!-- المعلومات الرئيسية -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-info-circle"></i>
+                معلومات تذكرة الشحن
+            </h2>
+        </div>
+        <div class="card-body">
+            <table style="width: 100%;">
+                <tr>
+                    <th style="width: 150px; padding: 10px;">رقم أمر البيع:</th>
+                    <td style="padding: 10px;"><strong>{{ waybill.SalesOrder }}</strong></td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">مكتب المبيعات:</th>
+                    <td style="padding: 10px;">{{ waybill.SalesOffice }}</td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">مدينة الانطلاق:</th>
+                    <td style="padding: 10px;">
+                        <a href="{% url 'app:city_detail' waybill.fromCity.pk %}" style="color: #dc3545; text-decoration: none;">
+                            <i class="fas fa-map-marker-alt"></i> {{ waybill.fromCity.name }}
+                        </a>
+                        {% if waybill.fromCity.latitude and waybill.fromCity.longitude %}
+                        <small>({{ waybill.fromCity.latitude }}, {{ waybill.fromCity.longitude }})</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">مدينة الوصول:</th>
+                    <td style="padding: 10px;">
+                        <a href="{% url 'app:city_detail' waybill.toCity.pk %}" style="color: #17a2b8; text-decoration: none;">
+                            <i class="fas fa-map-marker-alt"></i> {{ waybill.toCity.name }}
+                        </a>
+                        {% if waybill.toCity.latitude and waybill.toCity.longitude %}
+                        <small>({{ waybill.toCity.latitude }}, {{ waybill.toCity.longitude }})</small>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">الشركة:</th>
+                    <td style="padding: 10px;">
+                        <a href="{% url 'app:company_detail' waybill.Comapny.pk %}" style="color: #28a745; text-decoration: none;">
+                            <i class="fas fa-building"></i> {{ waybill.Comapny.name }}
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">السائق:</th>
+                    <td style="padding: 10px;">
+                        <a href="{% url 'app:driver_detail' waybill.Driver.pk %}" style="color: #ffc107; text-decoration: none;">
+                            <i class="fas fa-user"></i> {{ waybill.Driver.fullname }}
+                        </a>
+                        <small>({{ waybill.Driver.idNumber }})</small>
+                    </td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">المسافة:</th>
+                    <td style="padding: 10px;">{{ waybill.DistanceKM }} كم</td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">التكلفة:</th>
+                    <td style="padding: 10px;"><h3 style="color: #28a745;">{{ waybill.Cost|floatformat:2 }} ريال</h3></td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">ملاحظات التسليم:</th>
+                    <td style="padding: 10px;">{{ waybill.DeliveryNots|linebreaks|default:"لا توجد ملاحظات" }}</td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">خدمات إضافية:</th>
+                    <td style="padding: 10px;">{{ waybill.AdditionalService|linebreaks|default:"لا توجد خدمات إضافية" }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    
+    <!-- معلومات إضافية -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-clock"></i>
+                معلومات الوقت والمستخدم
+            </h2>
+        </div>
+        <div class="card-body">
+            <table style="width: 100%;">
+                <tr>
+                    <th style="padding: 10px;">تاريخ الإنشاء:</th>
+                    <td style="padding: 10px;">{{ waybill.created_at|date:"Y-m-d H:i:s" }}</td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">تم الإنشاء بواسطة:</th>
+                    <td style="padding: 10px;">
+                        <i class="fas fa-user-circle"></i> {{ waybill.created_by.username }}
+                        {% if waybill.created_by.email %}<br><small>{{ waybill.created_by.email }}</small>{% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th style="padding: 10px;">آخر تحديث:</th>
+                    <td style="padding: 10px;">{{ waybill.created_at|date:"Y-m-d H:i:s" }}</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="card-header" style="margin-top: 20px;">
+            <h2>
+                <i class="fas fa-calculator"></i>
+                الحسابات
+            </h2>
+        </div>
+        <div class="card-body">
+            <table style="width: 100%;">
+                <tr>
+                    <th style="padding: 10px;">التكلفة لكل كم:</th>
+                    <td style="padding: 10px;">
+                        {% if waybill.DistanceKM > 0 %}
+                        {{ waybill.Cost|divisibleby:waybill.DistanceKM|floatformat:2 }} ريال/كم
+                        {% else %}
+                        غير متاح
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- الخريطة إذا كانت الإحداثيات موجودة -->
+{% if waybill.fromCity.latitude and waybill.fromCity.longitude and waybill.toCity.latitude and waybill.toCity.longitude %}
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-map-marked-alt"></i>
+            خريطة المسار
+        </h2>
+    </div>
+    <div class="card-body text-center">
+        <a href="https://www.google.com/maps/dir/{{ waybill.fromCity.latitude }},{{ waybill.fromCity.longitude }}/{{ waybill.toCity.latitude }},{{ waybill.toCity.longitude }}" 
+           target="_blank" class="btn btn-primary">
+            <i class="fas fa-route"></i>
+            عرض المسار على خرائط جوجل
+        </a>
+        <p style="color: #666; margin-top: 10px;">
+            <i class="fas fa-info-circle" style="color: #17a2b8;"></i>
+            المسافة: {{ waybill.DistanceKM }} كم (تقديرية)
+        </p>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    .action-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    table th {
+        text-align: right;
+        color: #666;
+        font-weight: 500;
+    }
+    
+    table td {
+        text-align: right;
+        color: #333;
+    }
+    
+    .card-header h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 18px;
+    }
+    
+    .card-header h2 i {
+        color: #dc3545;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .action-group {
+            width: 100%;
+            flex-direction: column;
+        }
+        
+        .action-group .btn {
+            width: 100%;
+        }
+        
+        .row {
+            grid-template-columns: 1fr !important;
+        }
+        
+        table th {
+            width: auto !important;
+        }
+    }
+</style>
+{% endblock %}

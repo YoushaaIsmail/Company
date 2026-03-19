@@ -1,0 +1,377 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}{{ city.name }} - تفاصيل المدينة{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-city"></i>
+        {{ city.name }}
+    </h1>
+    <div class="action-group">
+        <a href="{% url 'app:city_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة إلى القائمة
+        </a>
+        <a href="{% url 'app:city_update' city.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:city_delete' city.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+    </div>
+</div>
+
+<!-- بطاقات الإحصائيات -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-map-pin"></i> خط العرض</h3>
+        <div class="number" style="font-size: 20px;">{{ city.latitude|default:"غير محدد" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-map-pin"></i> خط الطول</h3>
+        <div class="number" style="font-size: 20px;">{{ city.longitude|default:"غير محدد" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-truck"></i> تذاكر منطلق</h3>
+        <div class="number">{{ total_from_waybills }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-truck"></i> تذاكر وجهة</h3>
+        <div class="number">{{ total_to_waybills }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-file-export"></i> صادر منطلق</h3>
+        <div class="number">{{ total_from_waybills_out }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-file-export"></i> صادر وجهة</h3>
+        <div class="number">{{ total_to_waybills_out }}</div>
+    </div>
+</div>
+
+<!-- مكان الخريطة (إذا كانت الإحداثيات موجودة) -->
+{% if city.latitude and city.longitude %}
+<div class="card">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-map-marked-alt"></i>
+            موقع المدينة على الخريطة
+        </h2>
+    </div>
+    <div class="card-body text-center">
+        <a href="https://www.google.com/maps?q={{ city.latitude }},{{ city.longitude }}" target="_blank" class="btn btn-primary">
+            <i class="fas fa-external-link-alt"></i>
+            عرض على خرائط جوجل
+        </a>
+        <p style="color: #666; margin-top: 10px;">
+            <i class="fas fa-info-circle" style="color: #17a2b8;"></i>
+            خط العرض: {{ city.latitude }}، خط الطول: {{ city.longitude }}
+        </p>
+    </div>
+</div>
+{% endif %}
+
+<div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- تذاكر الشحن من هذه المدينة -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-truck"></i>
+                تذاكر الشحن من هذه المدينة
+            </h2>
+            <span class="badge badge-primary">{{ total_from_waybills }} إجمالي</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرقم</th>
+                        <th>إلى</th>
+                        <th>الشركة</th>
+                        <th>السائق</th>
+                        <th>التكلفة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waybill in from_waybills %}
+                    <tr>
+                        <td>#{{ waybill.id }}</td>
+                        <td>{{ waybill.toCity.name }}</td>
+                        <td>{{ waybill.Comapny.name }}</td>
+                        <td>{{ waybill.Driver.fullname }}</td>
+                        <td>{{ waybill.Cost }} ريال</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-truck"></i>
+                                <p>لا توجد تذاكر شحن من هذه المدينة</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- تذاكر الشحن إلى هذه المدينة -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-truck"></i>
+                تذاكر الشحن إلى هذه المدينة
+            </h2>
+            <span class="badge badge-info">{{ total_to_waybills }} إجمالي</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرقم</th>
+                        <th>من</th>
+                        <th>الشركة</th>
+                        <th>السائق</th>
+                        <th>التكلفة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waybill in to_waybills %}
+                    <tr>
+                        <td>#{{ waybill.id }}</td>
+                        <td>{{ waybill.fromCity.name }}</td>
+                        <td>{{ waybill.Comapny.name }}</td>
+                        <td>{{ waybill.Driver.fullname }}</td>
+                        <td>{{ waybill.Cost }} ريال</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-truck"></i>
+                                <p>لا توجد تذاكر شحن إلى هذه المدينة</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- تذاكر الشحن الصادرة من هذه المدينة -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-file-export"></i>
+                تذاكر صادرة من هذه المدينة
+            </h2>
+            <span class="badge badge-primary">{{ total_from_waybills_out }} إجمالي</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرقم</th>
+                        <th>إلى</th>
+                        <th>الشركة</th>
+                        <th>السائق</th>
+                        <th>التكلفة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waybill in from_waybills_out %}
+                    <tr>
+                        <td>#{{ waybill.id }}</td>
+                        <td>{{ waybill.toCity.name }}</td>
+                        <td>{{ waybill.Comapny.name }}</td>
+                        <td>{{ waybill.fullnameDriver }}</td>
+                        <td>{{ waybill.Cost }} ريال</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-file-export"></i>
+                                <p>لا توجد تذاكر صادرة من هذه المدينة</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- تذاكر الشحن الصادرة إلى هذه المدينة -->
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-file-export"></i>
+                تذاكر صادرة إلى هذه المدينة
+            </h2>
+            <span class="badge badge-info">{{ total_to_waybills_out }} إجمالي</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرقم</th>
+                        <th>من</th>
+                        <th>الشركة</th>
+                        <th>السائق</th>
+                        <th>التكلفة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waybill in to_waybills_out %}
+                    <tr>
+                        <td>#{{ waybill.id }}</td>
+                        <td>{{ waybill.fromCity.name }}</td>
+                        <td>{{ waybill.Comapny.name }}</td>
+                        <td>{{ waybill.fullnameDriver }}</td>
+                        <td>{{ waybill.Cost }} ريال</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-file-export"></i>
+                                <p>لا توجد تذاكر صادرة إلى هذه المدينة</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* تنسيقات RTL إضافية */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #333;
+        font-size: 24px;
+    }
+    
+    .page-header h1 i {
+        color: #dc3545;
+    }
+    
+    .action-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .badge-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .badge-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    table th {
+        text-align: right;
+        white-space: nowrap;
+    }
+    
+    table td {
+        text-align: right;
+        vertical-align: middle;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 30px;
+        color: #999;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: #ddd;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3);
+    }
+    
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .action-group {
+            width: 100%;
+            flex-direction: column;
+        }
+        
+        .action-group .btn {
+            width: 100%;
+        }
+        
+        .row {
+            grid-template-columns: 1fr !important;
+        }
+        
+        table {
+            font-size: 13px;
+        }
+        
+        table th, table td {
+            padding: 8px;
+        }
+    }
+</style>
+{% endblock %}

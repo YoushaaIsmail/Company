@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تقرير الصيانة - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-chart-bar"></i>
+        تقرير الصيانة
+    </h1>
+    <a href="{% url 'app:maintenance_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة للقائمة
+    </a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-wrench"></i> إجمالي الصيانة</h3>
+        <div class="number">{{ total_maintenances }}</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- Monthly Statistics -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-calendar-alt"></i> إحصائيات شهرية {{ current_year }}</h2>
+        </div>
+        <div style="padding: 20px;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>الشهر</th>
+                        <th>عدد سجلات الصيانة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in monthly_stats %}
+                    <tr>
+                        <td>
+                            {% if stat.month == 1 %}يناير
+                            {% elif stat.month == 2 %}فبراير
+                            {% elif stat.month == 3 %}مارس
+                            {% elif stat.month == 4 %}أبريل
+                            {% elif stat.month == 5 %}مايو
+                            {% elif stat.month == 6 %}يونيو
+                            {% elif stat.month == 7 %}يوليو
+                            {% elif stat.month == 8 %}أغسطس
+                            {% elif stat.month == 9 %}سبتمبر
+                            {% elif stat.month == 10 %}أكتوبر
+                            {% elif stat.month == 11 %}نوفمبر
+                            {% elif stat.month == 12 %}ديسمبر
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-primary">{{ stat.count }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Top Cars -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-truck"></i> أكثر السيارات صيانة</h2>
+        </div>
+        <div style="padding: 20px;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>السيارة</th>
+                        <th>عدد مرات الصيانة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for car in top_cars %}
+                    <tr>
+                        <td>{{ car.Car__name }} - {{ car.Car__plate_number }}</td>
+                        <td>
+                            <span class="badge badge-success">{{ car.total }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Top Parts -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-car-side"></i> أكثر قطع الغيار استخداماً</h2>
+        </div>
+        <div style="padding: 20px;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>قطعة الغيار</th>
+                        <th>عدد مرات الاستخدام</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for part in top_parts %}
+                    <tr>
+                        <td>{{ part.partCar__name }}</td>
+                        <td>
+                            <span class="badge badge-info">{{ part.total }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .table th {
+        text-align: right;
+        padding: 10px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+    }
+    
+    .table td {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .text-center {
+        text-align: center;
+    }
+</style>
+{% endblock %}

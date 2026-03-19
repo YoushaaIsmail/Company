@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}أنواع قطع الغيار - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tools"></i>
+        أنواع قطع الغيار
+        <small class="text-muted">({{ total_count }})</small>
+    </h1>
+    <a href="{% url 'app:equipmenttype_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i>
+        إضافة قطعة خيار جديد
+    </a>
+</div>
+
+<!-- Search Form -->
+<form method="GET" action="{% url 'app:equipmenttype_list' %}" class="search-form">
+    <input type="text" 
+           name="search" 
+           class="search-input" 
+           placeholder="بحث عن نوع معدة..." 
+           value="{{ search_query }}">
+    <button type="submit" class="btn btn-primary">
+        <i class="fas fa-search"></i>
+        بحث
+    </button>
+    {% if search_query %}
+    <a href="{% url 'app:equipmenttype_list' %}" class="btn btn-secondary">
+        <i class="fas fa-times"></i>
+        إلغاء البحث
+    </a>
+    {% endif %}
+</form>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-tools"></i> إجمالي أنواع قطع الغيار</h3>
+        <div class="number">{{ total_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock"></i> أنواع الوقت</h3>
+        <div class="number">{{ time_count|default:"0" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-route"></i> أنواع المسافة</h3>
+        <div class="number">{{ distance_count|default:"0" }}</div>
+    </div>
+</div>
+
+<!-- Equipment Types Table -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> قائمة أنواع قطع الغيار</h2>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><i class="fas fa-tag"></i> الاسم</th>
+                    <th><i class="fas fa-balance-scale"></i> الوحدة</th>
+                    <th><i class="fas fa-calculator"></i> نوع الحساب</th>
+                    <th><i class="fas fa-cogs"></i> الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for equipmenttype in page_obj %}
+                <tr>
+                    <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
+                    <td>
+                        <strong>{{ equipmenttype.name }}</strong>
+                    </td>
+                    <td>
+                        <span class="badge badge-info">{{ equipmenttype.Unite }}</span>
+                    </td>
+                    <td>
+                        {% if equipmenttype.Counttype == 'Time' %}
+                        <span class="badge badge-primary">
+                            <i class="fas fa-clock"></i> وقت
+                        </span>
+                        {% else %}
+                        <span class="badge badge-success">
+                            <i class="fas fa-route"></i> مسافة
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:equipmenttype_detail' equipmenttype.pk %}" 
+                               class="btn btn-info btn-sm"
+                               title="عرض التفاصيل">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:equipmenttype_update' equipmenttype.pk %}" 
+                               class="btn btn-warning btn-sm"
+                               title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:equipmenttype_delete' equipmenttype.pk %}" 
+                               class="btn btn-danger btn-sm"
+                               title="حذف"
+                               onclick="return confirm('هل أنت متأكد من حذف هذا النوع؟');">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <i class="fas fa-tools"></i>
+                            <h3>لا توجد أنواع معدات</h3>
+                            <p>لم يتم إضافة أي أنواع معدات بعد. يمكنك إضافة نوع جديد من خلال زر "إضافة نوع معدة جديد"</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة الأولى">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة السابقة">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-link active">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة التالية">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة الأخيرة">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // تحديث إحصائيات أنواع الوقت والمسافة
+    document.addEventListener('DOMContentLoaded', function() {
+        // يمكنك إضافة أي كود JavaScript إضافي هنا إذا لزم الأمر
+        console.log('صفحة أنواع قطع الغيار تم تحميلها بنجاح');
+    });
+</script>
+{% endblock %}

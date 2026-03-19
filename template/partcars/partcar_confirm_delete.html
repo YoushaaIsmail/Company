@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}حذف القطعة - {{ partcar.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-trash"></i>
+        حذف القطعة
+    </h1>
+    <a href="{% url 'app:partcar_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة للقائمة
+    </a>
+</div>
+
+<div class="card" style="max-width: 550px; margin: 0 auto;">
+    <div class="card-header">
+        <h2><i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i> تأكيد الحذف</h2>
+    </div>
+    
+    <div style="text-align: center; padding: 30px;">
+        <i class="fas fa-car-side" style="font-size: 64px; color: #dc3545; margin-bottom: 20px;"></i>
+        
+        {% if has_related %}
+        <div class="alert alert-danger" style="margin-bottom: 20px; text-align: right;">
+            <i class="fas fa-exclamation-circle"></i>
+            <strong>تحذير:</strong> لا يمكن حذف هذه القطعة لأنها مستخدمة في النظام.
+            <div style="background: rgba(220, 53, 69, 0.1); padding: 10px; border-radius: 5px; margin-top: 10px;">
+                <p style="margin: 0;">📊 عدد مرات الاستخدام: <strong>{{ usage_count }}</strong></p>
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <a href="{% url 'app:partcar_list' %}" class="btn btn-primary">
+                <i class="fas fa-arrow-right"></i>
+                العودة للقائمة
+            </a>
+        </div>
+        
+        {% else %}
+        <h3 style="color: #333; margin-bottom: 20px;">
+            هل أنت متأكد من حذف القطعة "{{ partcar.name }}"؟
+        </h3>
+        
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: right;">
+            <p style="margin-bottom: 15px; font-size: 16px;">
+                <strong><i class="fas fa-tag"></i> اسم القطعة:</strong> 
+                <span style="background: #e9ecef; padding: 5px 10px; border-radius: 5px; margin-right: 10px;">{{ partcar.name }}</span>
+            </p>
+            <p style="margin-bottom: 15px;">
+                <strong><i class="fas fa-id-card"></i> الرقم التعريفي:</strong> 
+                <span class="badge badge-info">{{ partcar.id }}</span>
+            </p>
+            <p style="margin-bottom: 0;">
+                <strong><i class="fas fa-calendar-alt"></i> تاريخ الإضافة:</strong> 
+                <span class="badge badge-secondary">{{ partcar.created_at|date:"Y-m-d"|default:"--" }}</span>
+            </p>
+        </div>
+        
+        <div style="color: #dc3545; margin-bottom: 25px; padding: 10px; background: #fff3f3; border-radius: 5px;">
+            <i class="fas fa-exclamation-circle"></i>
+            تحذير: لا يمكن التراجع عن هذه العملية بعد الحذف
+        </div>
+        
+        <form method="POST" style="display: flex; gap: 10px; justify-content: center;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" style="min-width: 120px;">
+                <i class="fas fa-trash"></i>
+                نعم، قم بالحذف
+            </button>
+            <a href="{% url 'app:partcar_list' %}" class="btn btn-secondary" style="min-width: 120px;">
+                <i class="fas fa-times"></i>
+                إلغاء
+            </a>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .alert {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .alert-danger {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+    
+    .badge-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+    
+    .fa-exclamation-triangle {
+        animation: shake 0.5s ease;
+    }
+    
+    .card {
+        animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .card {
+            margin: 10px;
+        }
+        
+        form {
+            flex-direction: column;
+        }
+        
+        .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}

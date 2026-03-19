@@ -1,0 +1,685 @@
+<!-- directions: make in arabic -->
+{% extends 'base.html' %}
+
+{% block title %}إعدادات النظام - نظام تذاكر الشاحنات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .settings-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    
+    .settings-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        position: relative;
+        overflow: hidden;
+        text-align: right;
+    }
+    
+    .settings-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 3s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.1); opacity: 0.3; }
+        100% { transform: scale(1); opacity: 0.5; }
+    }
+    
+    .settings-header h1 {
+        font-size: 28px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .settings-header h1 i {
+        font-size: 40px;
+        background: rgba(255,255,255,0.2);
+        padding: 15px;
+        border-radius: 50%;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    }
+    
+    .settings-header p {
+        opacity: 0.9;
+        font-size: 16px;
+        margin: 0;
+    }
+    
+    .value-cards {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 25px;
+        margin-bottom: 30px;
+    }
+    
+    .value-card {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        border: 1px solid #eee;
+        position: relative;
+        overflow: hidden;
+        text-align: right;
+    }
+    
+    .value-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(220, 53, 69, 0.15);
+    }
+    
+    .value-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #dc3545, #ff6b6b);
+    }
+    
+    .value-card.price::before {
+        background: linear-gradient(90deg, #667eea, #764ba2);
+    }
+    
+    .value-card.percent::before {
+        background: linear-gradient(90deg, #28a745, #20c997);
+    }
+    
+    .card-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+    
+    .price .card-icon {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .percent .card-icon {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    }
+    
+    .card-icon i {
+        font-size: 30px;
+        color: white;
+    }
+    
+    .card-label {
+        color: #666;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 10px;
+    }
+    
+    .card-value {
+        font-size: 42px;
+        font-weight: bold;
+        color: #333;
+        line-height: 1.2;
+        margin-bottom: 5px;
+    }
+    
+    .card-unit {
+        color: #999;
+        font-size: 14px;
+    }
+    
+    .card-sub {
+        color: #666;
+        font-size: 13px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #f0f0f0;
+    }
+    
+    .info-alert {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-right: 4px solid #17a2b8;
+        border-left: none;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        text-align: right;
+    }
+    
+    .info-alert i {
+        font-size: 30px;
+        color: #17a2b8;
+    }
+    
+    .info-alert-content h4 {
+        color: #17a2b8;
+        margin-bottom: 5px;
+        font-size: 16px;
+    }
+    
+    .info-alert-content p {
+        color: #666;
+        margin: 0;
+        font-size: 14px;
+    }
+    
+    .form-card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        border: 1px solid #eee;
+    }
+    
+    .form-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #dc3545;
+        font-size: 20px;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+    
+    .form-title i {
+        font-size: 24px;
+    }
+    
+    .form-group {
+        margin-bottom: 25px;
+        text-align: right;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 10px;
+        color: #555;
+        font-weight: 500;
+        font-size: 14px;
+    }
+    
+    .form-group label i {
+        color: #dc3545;
+        margin-left: 5px;
+        margin-right: 0;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: all 0.3s;
+        background: #fafafa;
+        text-align: right;
+    }
+    
+    .form-control:hover {
+        border-color: #b0b0b0;
+        background: white;
+    }
+    
+    .form-control:focus {
+        border-color: #dc3545;
+        background: white;
+        box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.1);
+        outline: none;
+    }
+    
+    .input-group {
+        display: flex;
+        align-items: center;
+    }
+    
+    .input-group-prepend {
+        background: #f0f0f0;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-left: none;
+        border-radius: 0 8px 8px 0;
+        color: #666;
+        font-weight: 500;
+        font-size: 16px;
+    }
+    
+    .input-group .form-control {
+        border-radius: 8px 0 0 8px;
+    }
+    
+    .help-text {
+        color: #999;
+        font-size: 12px;
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .help-text i {
+        color: #17a2b8;
+    }
+    
+    .error-message {
+        color: #dc3545;
+        font-size: 12px;
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .preview-section {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 25px 0;
+        text-align: right;
+    }
+    
+    .preview-title {
+        color: #495057;
+        font-size: 16px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .preview-title i {
+        color: #28a745;
+    }
+    
+    .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+    }
+    
+    .preview-item {
+        text-align: center;
+        padding: 15px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .preview-distance {
+        color: #666;
+        font-size: 13px;
+        margin-bottom: 5px;
+    }
+    
+    .preview-value {
+        color: #28a745;
+        font-size: 20px;
+        font-weight: bold;
+    }
+    
+    .preview-detail {
+        color: #999;
+        font-size: 11px;
+        margin-top: 5px;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 15px;
+        justify-content: flex-start;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #f0f0f0;
+    }
+    
+    .btn {
+        padding: 12px 30px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #5a6268;
+        transform: translateY(-2px);
+    }
+    
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+    
+    .btn-info:hover {
+        background: #138496;
+        transform: translateY(-2px);
+    }
+    
+    @media (max-width: 768px) {
+        .value-cards {
+            grid-template-columns: 1fr;
+        }
+        
+        .preview-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-actions {
+            flex-direction: column;
+        }
+        
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .info-alert {
+            flex-direction: column;
+            text-align: center;
+        }
+    }
+    
+    .arabic-text {
+        font-family: 'Traditional Arabic', 'Times New Roman', serif;
+        direction: rtl;
+        text-align: right;
+    }
+    
+    .current-value-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        background: #e8f5e9;
+        color: #28a745;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+        margin-right: 10px;
+        margin-left: 0;
+    }
+    
+    /* RTL specific adjustments */
+    .form-actions {
+        justify-content: flex-start;
+    }
+    
+    .input-group-prepend {
+        border-radius: 8px 0 0 8px;
+        border-left: 2px solid #e0e0e0;
+        border-right: none;
+    }
+    
+    .input-group .form-control {
+        border-radius: 0 8px 8px 0;
+    }
+    
+    .help-text i,
+    .error-message i {
+        margin-left: 5px;
+        margin-right: 0;
+    }
+    
+    .form-title {
+        text-align: right;
+    }
+    
+    .card-label {
+        text-align: right;
+    }
+    
+    .preview-title {
+        text-align: right;
+    }
+    
+    .info-alert {
+        border-right: 4px solid #17a2b8;
+        border-left: none;
+        text-align: right;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <!-- نموذج التعديل -->
+    <div class="form-card">
+        <div class="form-title">
+            <i class="fas fa-edit"></i>
+            تعديل الإعدادات
+            <span class="current-value-badge">
+                <i class="fas fa-check-circle"></i> الإعدادات النشطة
+            </span>
+        </div>
+        
+        <form method="post" id="settingsForm">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+            <div class="message error">
+                <i class="fas fa-exclamation-circle"></i>
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="form-group">
+                <label for="{{ form.priceforKM.id_for_label }}">
+                    <i class="fas fa-dollar-sign"></i> السعر لكل كيلومتر
+                </label>
+                <div class="input-group">
+                    <span class="input-group-prepend">ريال</span>
+                    {{ form.priceforKM }}
+                </div>
+                {% if form.priceforKM.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.priceforKM.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <div class="help-text">
+                    <i class="fas fa-info-circle"></i>
+                    أدخل السعر الأساسي لكل كيلومتر (مثال: 1.50)
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.Percent.id_for_label }}">
+                    <i class="fas fa-percent"></i> النسبة المئوية (%)
+                </label>
+                {{ form.Percent }}
+                {% if form.Percent.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.Percent.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <div class="help-text">
+                    <i class="fas fa-info-circle"></i>
+                    أدخل قيمة النسبة المئوية (0-100)
+                </div>
+            </div>
+            
+            <!-- معاينة الحسابات -->
+            <div class="preview-section">
+                <div class="preview-title">
+                    <i class="fas fa-calculator"></i>
+                    معاينة التكلفة لمسافات مختلفة
+                </div>
+                <div class="preview-grid">
+                    <div class="preview-item">
+                        <div class="preview-distance">100 كم</div>
+                        <div class="preview-value" id="preview100">-</div>
+                        <div class="preview-detail" id="detail100"></div>
+                    </div>
+                    <div class="preview-item">
+                        <div class="preview-distance">250 كم</div>
+                        <div class="preview-value" id="preview250">-</div>
+                        <div class="preview-detail" id="detail250"></div>
+                    </div>
+                    <div class="preview-item">
+                        <div class="preview-distance">500 كم</div>
+                        <div class="preview-value" id="preview500">-</div>
+                        <div class="preview-detail" id="detail500"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <a href="{% url 'app:admin_dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> إلغاء
+                </a>
+                <button type="reset" class="btn btn-secondary" onclick="resetForm()">
+                    <i class="fas fa-undo"></i> إعادة تعيين
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> حفظ التغييرات
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- معلومات النظام -->
+    <div style="margin-top: 20px; text-align: center; color: #999; font-size: 12px;">
+        <i class="fas fa-clock"></i> آخر تحديث: {% now "Y-m-d H:i:s" %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const priceInput = document.getElementById('{{ form.priceforKM.id_for_label }}');
+    const percentInput = document.getElementById('{{ form.Percent.id_for_label }}');
+    
+    function calculatePrice(distance) {
+        const price = parseFloat(priceInput.value) || 0;
+        const percent = parseFloat(percentInput.value) || 0;
+        
+        const baseCost = price * distance;
+        const percentAmount = baseCost * (percent / 100);
+        const total = baseCost + percentAmount;
+        
+        return {
+            total: total,
+            base: baseCost,
+            percentAmount: percentAmount
+        };
+    }
+    
+    function updatePreviews() {
+        const distances = [100, 250, 500];
+        
+        distances.forEach(distance => {
+            const result = calculatePrice(distance);
+            const previewEl = document.getElementById(`preview${distance}`);
+            const detailEl = document.getElementById(`detail${distance}`);
+            
+            if (previewEl) {
+                previewEl.textContent = `${result.total.toFixed(2)} ريال`;
+            }
+            
+            if (detailEl) {
+                detailEl.innerHTML = `${result.base.toFixed(2)} + ${result.percentAmount.toFixed(2)} ريال`;
+            }
+        });
+    }
+    
+    priceInput.addEventListener('input', updatePreviews);
+    percentInput.addEventListener('input', updatePreviews);
+    
+    // Initial update
+    updatePreviews();
+    
+    // Format inputs on blur
+    priceInput.addEventListener('blur', function() {
+        let value = parseFloat(this.value);
+        if (!isNaN(value)) {
+            this.value = value.toFixed(2);
+            updatePreviews();
+        }
+    });
+    
+    percentInput.addEventListener('blur', function() {
+        let value = parseFloat(this.value);
+        if (!isNaN(value)) {
+            this.value = value.toFixed(1);
+            updatePreviews();
+        }
+    });
+});
+
+// Reset form function
+function resetForm() {
+    if (confirm('هل أنت متأكد من إعادة تعيين جميع التغييرات؟')) {
+        document.getElementById('settingsForm').reset();
+    }
+}
+
+// Warn before leaving with unsaved changes
+let formChanged = false;
+document.querySelectorAll('#settingsForm input').forEach(input => {
+    input.addEventListener('change', () => formChanged = true);
+});
+
+window.addEventListener('beforeunload', function(e) {
+    if (formChanged) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
+// Keyboard shortcut (Ctrl+S to save)
+document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        document.getElementById('settingsForm').submit();
+    }
+});
+</script>
+{% endblock %}

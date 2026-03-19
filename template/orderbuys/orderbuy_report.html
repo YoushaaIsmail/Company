@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تقرير طلبات الشراء - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-chart-bar"></i>
+        تقرير طلبات الشراء
+    </h1>
+    <a href="{% url 'app:orderbuy_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة للقائمة
+    </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-shopping-cart"></i> إجمالي الطلبات</h3>
+        <div class="number">{{ total_orders }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-check-circle" style="color: #28a745;"></i> مكتملة</h3>
+        <div class="number">{{ total_completed }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock" style="color: #ffc107;"></i> قيد الانتظار</h3>
+        <div class="number">{{ total_pending }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-times-circle" style="color: #dc3545;"></i> ملغية</h3>
+        <div class="number">{{ total_cancelled }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-money-bill-wave" style="color: #17a2b8;"></i> إجمالي الإيرادات</h3>
+        <div class="number">{{ total_revenue|floatformat:2 }} ر.س</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- Monthly Statistics -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-calendar-alt"></i> إحصائيات شهرية {{ current_year }}</h2>
+        </div>
+        <div style="padding: 20px;">
+            <div style="overflow-x: auto;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>الشهر</th>
+                            <th>عدد الطلبات</th>
+                            <th>المكتملة</th>
+                            <th>الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in monthly_stats %}
+                        <tr>
+                            <td>
+                                {% if stat.month == 1 %}يناير
+                                {% elif stat.month == 2 %}فبراير
+                                {% elif stat.month == 3 %}مارس
+                                {% elif stat.month == 4 %}أبريل
+                                {% elif stat.month == 5 %}مايو
+                                {% elif stat.month == 6 %}يونيو
+                                {% elif stat.month == 7 %}يوليو
+                                {% elif stat.month == 8 %}أغسطس
+                                {% elif stat.month == 9 %}سبتمبر
+                                {% elif stat.month == 10 %}أكتوبر
+                                {% elif stat.month == 11 %}نوفمبر
+                                {% elif stat.month == 12 %}ديسمبر
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge badge-primary">{{ stat.count }}</span>
+                            </td>
+                            <td>
+                                <span class="badge badge-success">{{ stat.completed }}</span>
+                            </td>
+                            <td><strong>{{ stat.total|floatformat:2 }} ر.س</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Shops -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-store"></i> أفضل الورش</h2>
+        </div>
+        <div style="padding: 20px;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>الورشة</th>
+                        <th>عدد الطلبات</th>
+                        <th>الإجمالي</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shop in top_shops %}
+                    <tr>
+                        <td>{{ shop.shop__name }}</td>
+                        <td>
+                            <span class="badge badge-info">{{ shop.total_orders }}</span>
+                        </td>
+                        <td><strong>{{ shop.total_spent|floatformat:2 }} ر.س</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Top Equipment -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-cog"></i> أكثر المعدات طلباً</h2>
+        </div>
+        <div style="padding: 20px;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>المعدة</th>
+                        <th>الموديل</th>
+                        <th>عدد الطلبات</th>
+                        <th>الإجمالي</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for equipment in top_equipment %}
+                    <tr>
+                        <td>{{ equipment.equipment__name }}</td>
+                        <td>{{ equipment.equipment__model }}</td>
+                        <td>
+                            <span class="badge badge-warning">{{ equipment.total_orders }}</span>
+                        </td>
+                        <td>{{ equipment.total_spent|floatformat:2 }} ر.س</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .table th {
+        text-align: right;
+        padding: 10px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+    }
+    
+    .table td {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .text-center {
+        text-align: center;
+    }
+</style>
+{% endblock %}

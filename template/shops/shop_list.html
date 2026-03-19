@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المتجر - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-store"></i>
+        المتاجر
+        <small class="text-muted">({{ total_count }})</small>
+    </h1>
+    <div style="display: flex; gap: 10px;">
+        <a href="{% url 'app:shop_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i>
+            إضافة متجر جديدة
+        </a>
+        {% if total_count > 0 %}
+        <button type="button" class="btn btn-danger" id="bulkDeleteBtn" style="display: none;" onclick="showBulkDeleteModal()">
+            <i class="fas fa-trash-alt"></i>
+            حذف المحدد
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Search Form -->
+<form method="GET" action="{% url 'app:shop_list' %}" class="search-form">
+    <div style="flex: 1;">
+        <input type="text" 
+               name="search" 
+               class="search-input" 
+               placeholder="🔍 بحث عن متجر أو رقم هاتف..." 
+               value="{{ search_query }}">
+    </div>
+    <button type="submit" class="btn btn-primary">
+        <i class="fas fa-search"></i>
+        بحث
+    </button>
+    {% if search_query %}
+    <a href="{% url 'app:shop_list' %}" class="btn btn-secondary">
+        <i class="fas fa-times"></i>
+        إلغاء البحث
+    </a>
+    {% endif %}
+</form>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-store"></i> إجمالي المتاجر</h3>
+        <div class="number">{{ total_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-phone"></i> المتاجر بها أرقام</h3>
+        <div class="number">{{ shops_with_phones|default:"0" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-phone-alt"></i> المتاجر بأكثر من رقم</h3>
+        <div class="number">{{ multi_phone_shops|default:"0" }}</div>
+    </div>
+</div>
+
+<!-- Shops Table -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> قائمة المتاجر</h2>
+        {% if total_count > 0 %}
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)">
+                <span>تحديد الكل</span>
+            </label>
+        </div>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th width="40"></th>
+                    <th>#</th>
+                    <th><i class="fas fa-store"></i> اسم المتجر</th>
+                    <th><i class="fas fa-phone"></i> أرقام الهاتف</th>
+                    <th><i class="fas fa-cogs"></i> الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shop in page_obj %}
+                <tr>
+                    <td style="text-align: center;">
+                        <input type="checkbox" name="shop_ids" value="{{ shop.id }}" class="shop-checkbox" onchange="updateBulkDeleteButton()">
+                    </td>
+                    <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
+                    <td>
+                        <strong>{{ shop.name }}</strong>
+                    </td>
+                    <td>
+                        {% if shop.phone_numbers %}
+                            <div style="display: flex; flex-direction: column; gap: 5px;">
+                                {% for phone in shop.phone_numbers %}
+                                <span class="badge badge-info" style="display: inline-flex; align-items: center; gap: 5px; direction: ltr;">
+                                    <i class="fas fa-phone"></i>
+                                    {{ phone }}
+                                </span>
+                                {% endfor %}
+                                {% if shop.phone_numbers|length > 1 %}
+                                <small class="text-muted">{{ shop.phone_numbers|length }} أرقام</small>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <span class="badge badge-secondary">لا يوجد أرقام</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:shop_detail' shop.pk %}" 
+                               class="btn btn-info btn-sm"
+                               title="عرض التفاصيل">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:shop_update' shop.pk %}" 
+                               class="btn btn-warning btn-sm"
+                               title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:shop_delete' shop.pk %}" 
+                               class="btn btn-danger btn-sm"
+                               title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <i class="fas fa-store"></i>
+                            <h3>لا توجد متجر</h3>
+                            <p>لم يتم إضافة أي متجر بعد. يمكنك إضافة متجر جديدة من خلال زر "إضافة متجر جديدة"</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة الأولى">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة السابقة">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-link active">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة التالية">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}" class="page-link" title="الصفحة الأخيرة">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Bulk Delete Modal -->
+<div id="bulkDeleteModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 10px; max-width: 400px; width: 90%; padding: 20px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 48px; color: #dc3545;"></i>
+            <h3 style="margin-top: 10px;">تأكيد الحذف المتعدد</h3>
+        </div>
+        <p style="text-align: center; margin-bottom: 20px;">هل أنت متأكد من حذف المتجر المحددة؟</p>
+        <form method="POST" action="{% url 'app:shop_bulk_delete' %}" style="display: flex; gap: 10px; justify-content: center;">
+            {% csrf_token %}
+            <div id="selectedShopsContainer"></div>
+            <button type="submit" class="btn btn-danger">
+                <i class="fas fa-trash"></i>
+                نعم، قم بالحذف
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="hideBulkDeleteModal()">
+                <i class="fas fa-times"></i>
+                إلغاء
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // تحديث زر الحذف المتعدد
+    function updateBulkDeleteButton() {
+        const checkboxes = document.querySelectorAll('.shop-checkbox:checked');
+        const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+        
+        if (checkboxes.length > 0) {
+            bulkDeleteBtn.style.display = 'inline-flex';
+            bulkDeleteBtn.innerHTML = `<i class="fas fa-trash-alt"></i> حذف المحدد (${checkboxes.length})`;
+        } else {
+            bulkDeleteBtn.style.display = 'none';
+        }
+    }
+    
+    // تحديد الكل أو إلغاء التحديد
+    function toggleSelectAll(selectAllCheckbox) {
+        const checkboxes = document.querySelectorAll('.shop-checkbox');
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = selectAllCheckbox.checked;
+        });
+        updateBulkDeleteButton();
+    }
+    
+    // إظهار نافذة الحذف المتعدد
+    function showBulkDeleteModal() {
+        const checkboxes = document.querySelectorAll('.shop-checkbox:checked');
+        const container = document.getElementById('selectedShopsContainer');
+        container.innerHTML = '';
+        
+        checkboxes.forEach(checkbox => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'shop_ids';
+            input.value = checkbox.value;
+            container.appendChild(input);
+        });
+        
+        document.getElementById('bulkDeleteModal').style.display = 'flex';
+    }
+    
+    // إخفاء نافذة الحذف المتعدد
+    function hideBulkDeleteModal() {
+        document.getElementById('bulkDeleteModal').style.display = 'none';
+    }
+    
+    // النقر خارج النافذة لإغلاقها
+    window.onclick = function(event) {
+        const modal = document.getElementById('bulkDeleteModal');
+        if (event.target == modal) {
+            modal.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

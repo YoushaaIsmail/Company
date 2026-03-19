@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}طلبات {{ shop.name }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-store"></i>
+        طلبات الشراء لـ {{ shop.name }}
+        <small class="text-muted">({{ total_orders }})</small>
+    </h1>
+    <div style="display: flex; gap: 10px;">
+        <a href="{% url 'app:orderbuy_create' %}?shop={{ shop.id }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i>
+            إضافة طلب جديد للورشة
+        </a>
+        <a href="{% url 'app:shop_detail' shop.id %}" class="btn btn-info">
+            <i class="fas fa-store"></i>
+            تفاصيل الورشة
+        </a>
+        <a href="{% url 'app:orderbuy_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-shopping-cart"></i> إجمالي الطلبات</h3>
+        <div class="number">{{ total_orders }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock" style="color: #ffc107;"></i> قيد الانتظار</h3>
+        <div class="number">{{ pending_orders }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-money-bill-wave" style="color: #28a745;"></i> إجمالي المنصرف</h3>
+        <div class="number">{{ total_spent|floatformat:2 }} ر.س</div>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> قائمة طلبات الورشة</h2>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>رقم الطلب</th>
+                    <th>التاريخ</th>
+                    <th>المعدة</th>
+                    <th>الحالة</th>
+                    <th>السعر</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in page_obj %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>#{{ order.id }}</strong></td>
+                    <td>{{ order.date|date:"Y-m-d" }}</td>
+                    <td>{{ order.equipment.name }} - {{ order.equipment.model }}</td>
+                    <td>
+                        {% if order.state == 'Pending' %}
+                        <span class="badge badge-warning">قيد الانتظار</span>
+                        {% elif order.state == 'Complate' %}
+                        <span class="badge badge-success">مكتمل</span>
+                        {% elif order.state == 'Cancel' %}
+                        <span class="badge badge-danger">ملغي</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ order.price|floatformat:2 }} ر.س</strong></td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:orderbuy_detail' order.pk %}" 
+                               class="btn btn-info btn-sm"
+                               title="عرض التفاصيل">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:orderbuy_update' order.pk %}" 
+                               class="btn btn-warning btn-sm"
+                               title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i class="fas fa-shopping-cart"></i>
+                            <h3>لا توجد طلبات لهذه الورشة</h3>
+                            <p>لم يتم إضافة أي طلبات شراء لهذه الورشة بعد</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1" class="page-link">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}" class="page-link">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-link active">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="page-link">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}" class="page-link">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

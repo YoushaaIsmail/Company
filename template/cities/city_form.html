@@ -1,0 +1,473 @@
+<!-- directions: make in Ar -->
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map {
+        height: 400px;
+        width: 100%;
+        border-radius: 8px;
+        border: 2px solid #ddd;
+        margin-bottom: 15px;
+    }
+    
+    .coordinates-panel {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .coordinate-row {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+    }
+    
+    .coordinate-field {
+        flex: 1;
+    }
+    
+    .search-box {
+        margin-bottom: 20px;
+    }
+    
+    .search-input {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .search-input input {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        text-align: right;
+    }
+    
+    .search-btn {
+        padding: 10px 20px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .search-btn:hover {
+        background: #0056b3;
+    }
+    
+    .map-marker-popup {
+        text-align: center;
+    }
+    
+    .current-location-btn {
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .current-location-btn:hover {
+        background: #218838;
+    }
+    
+    .current-location-btn:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+
+    /* RTL specific adjustments */
+    .page-header {
+        text-align: right;
+    }
+
+    .page-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    label {
+        text-align: right;
+        display: block;
+    }
+
+    .coordinate-field label {
+        text-align: right;
+    }
+
+    small {
+        display: block;
+        text-align: right;
+    }
+
+    .btn i {
+        margin-left: 5px;
+        margin-right: 0;
+    }
+
+    @media (max-width: 768px) {
+        .search-input {
+            flex-direction: column;
+        }
+        
+        .coordinate-row {
+            flex-direction: column;
+            gap: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-{% if city %}edit{% else %}plus-circle{% endif %}"></i>
+        {{ title }}
+    </h1>
+    <a href="{% url 'app:city_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة إلى القائمة
+    </a>
+</div>
+
+<div class="card" style="max-width: 900px; margin: 0 auto;">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-city"></i>
+            معلومات المدينة
+        </h2>
+    </div>
+    
+    <form method="post" novalidate id="cityForm">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+        <div class="message error">
+            <i class="fas fa-exclamation-circle"></i>
+            {% for error in form.non_field_errors %}
+                {{ error }}
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <!-- اسم المدينة -->
+            <div style="margin-bottom: 20px; grid-column: span 2;">
+                <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                    اسم المدينة <span style="color: #dc3545;">*</span>
+                </label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                    {% for error in form.name.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small style="color: #999;">أدخل اسم المدينة كاملاً</small>
+            </div>
+        </div>
+        
+        <!-- قسم البحث على الخريطة -->
+        <div class="search-box">
+            <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                البحث عن موقع على الخريطة
+            </label>
+            <div class="search-input">
+                <input type="text" id="locationSearch" placeholder="أدخل اسم المدينة أو العنوان..." value="{% if city %}{{ city.name }}{% endif %}">
+                <button type="button" class="search-btn" id="searchBtn">
+                    <i class="fas fa-search"></i> بحث
+                </button>
+                <button type="button" class="current-location-btn" id="currentLocationBtn">
+                    <i class="fas fa-location-dot"></i> استخدام موقعي
+                </button>
+            </div>
+        </div>
+        
+        <!-- حاوية الخريطة -->
+        <div id="map"></div>
+        
+        <!-- لوحة الإحداثيات -->
+        <div class="coordinates-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <h4 style="margin: 0;">
+                    <i class="fas fa-map-pin"></i> الإحداثيات المحددة
+                </h4>
+                <small>انقر على الخريطة لتحديد الموقع أو اسحب العلامة</small>
+            </div>
+            
+            <div class="coordinate-row">
+                <!-- خط العرض -->
+                <div class="coordinate-field">
+                    <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                        خط العرض
+                    </label>
+                    {{ form.latitude }}
+                    {% if form.latitude.errors %}
+                    <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                        {% for error in form.latitude.errors %}
+                            {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- خط الطول -->
+                <div class="coordinate-field">
+                    <label style="display: block; margin-bottom: 5px; color: #555; font-weight: 500;">
+                        خط الطول
+                    </label>
+                    {{ form.longitude }}
+                    {% if form.longitude.errors %}
+                    <div style="color: #dc3545; font-size: 12px; margin-top: 5px;">
+                        {% for error in form.longitude.errors %}
+                            {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <small style="color: #999; display: block; margin-top: 10px;">
+                <i class="fas fa-info-circle"></i> انقر على الخريطة لتحديد الإحداثيات، أو ابحث عن موقع أعلاه.
+            </small>
+        </div>
+        
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;">
+        
+        <div style="display: flex; gap: 10px; justify-content: flex-start;">
+            <a href="{% url 'app:city_list' %}" class="btn btn-secondary">
+                <i class="fas fa-times"></i>
+                إلغاء
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-{% if city %}save{% else %}plus-circle{% endif %}"></i>
+                {% if city %}تحديث{% else %}إنشاء{% endif %} المدينة
+            </button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- OpenStreetMap Nominatim API for search -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // تهيئة الخريطة
+        var map = L.map('map').setView([24.7136, 46.6753], 6); // تحديد موقع افتراضي (الرياض، السعودية)
+        
+        // إضافة طبقة OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© مساهمو OpenStreetMap'
+        }).addTo(map);
+        
+        // تهيئة متغير العلامة
+        var marker = null;
+        
+        // الحصول على الإحداثيات الأولية من النموذج إذا كانت موجودة
+        var latInput = document.getElementById('{{ form.latitude.id_for_label }}');
+        var lngInput = document.getElementById('{{ form.longitude.id_for_label }}');
+        
+        // دالة تحديث موقع العلامة
+        function updateMarker(lat, lng) {
+            if (marker) {
+                marker.setLatLng([lat, lng]);
+            } else {
+                marker = L.marker([lat, lng], {
+                    draggable: true
+                }).addTo(map);
+                
+                // تحديث الإحداثيات عند سحب العلامة
+                marker.on('dragend', function(e) {
+                    var position = marker.getLatLng();
+                    latInput.value = position.lat.toFixed(6);
+                    lngInput.value = position.lng.toFixed(6);
+                });
+            }
+            
+            // توسيط الخريطة على العلامة
+            map.setView([lat, lng], 10);
+            
+            // تحديث حقول الإدخال
+            latInput.value = lat.toFixed(6);
+            lngInput.value = lng.toFixed(6);
+        }
+        
+        // إذا كانت الإحداثيات الأولية موجودة، تعيين العلامة
+        if (latInput.value && lngInput.value) {
+            updateMarker(parseFloat(latInput.value), parseFloat(lngInput.value));
+        }
+        
+        // معالجة النقر على الخريطة
+        map.on('click', function(e) {
+            updateMarker(e.latlng.lat, e.latlng.lng);
+        });
+        
+        // وظيفة البحث باستخدام Nominatim
+        document.getElementById('searchBtn').addEventListener('click', function() {
+            var query = document.getElementById('locationSearch').value;
+            if (!query) return;
+            
+            // إظهار حالة التحميل
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري البحث...';
+            this.disabled = true;
+            
+            // استخدام Nominatim API للبحث
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        var result = data[0];
+                        var lat = parseFloat(result.lat);
+                        var lon = parseFloat(result.lon);
+                        
+                        updateMarker(lat, lon);
+                        
+                        // إظهار رسالة نجاح
+                        showMessage('تم العثور على الموقع!', 'success');
+                    } else {
+                        showMessage('الموقع غير موجود. يرجى تجربة بحث مختلف.', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('خطأ:', error);
+                    showMessage('حدث خطأ في البحث. يرجى المحاولة مرة أخرى.', 'error');
+                })
+                .finally(() => {
+                    this.innerHTML = '<i class="fas fa-search"></i> بحث';
+                    this.disabled = false;
+                });
+        });
+        
+        // زر الموقع الحالي
+        document.getElementById('currentLocationBtn').addEventListener('click', function() {
+            if (navigator.geolocation) {
+                this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحصول على الموقع...';
+                this.disabled = true;
+                
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        updateMarker(position.coords.latitude, position.coords.longitude);
+                        
+                        // الحصول على اسم المدينة من الإحداثيات
+                        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.address) {
+                                    var city = data.address.city || data.address.town || data.address.village || data.address.county;
+                                    if (city && !document.getElementById('{{ form.name.id_for_label }}').value) {
+                                        document.getElementById('{{ form.name.id_for_label }}').value = city;
+                                    }
+                                }
+                            })
+                            .catch(error => console.error('خطأ:', error));
+                        
+                        showMessage('تم تحديد موقعك الحالي!', 'success');
+                    },
+                    function(error) {
+                        var message = 'خطأ في الحصول على الموقع: ';
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                message += 'تم رفض الإذن';
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                message += 'الموقع غير متاح';
+                                break;
+                            case error.TIMEOUT:
+                                message += 'انتهى الوقت';
+                                break;
+                            default:
+                                message += 'خطأ غير معروف';
+                        }
+                        showMessage(message, 'error');
+                    }
+                ).finally(() => {
+                    this.innerHTML = '<i class="fas fa-location-dot"></i> استخدام موقعي';
+                    this.disabled = false;
+                });
+            } else {
+                showMessage('متصفحك لا يدعم تحديد الموقع الجغرافي', 'error');
+            }
+        });
+        
+        // مفتاح Enter في حقل البحث
+        document.getElementById('locationSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('searchBtn').click();
+            }
+        });
+        
+        // البحث التلقائي إذا تم توفير اسم المدينة
+        var cityNameInput = document.getElementById('{{ form.name.id_for_label }}');
+        if (cityNameInput.value && !latInput.value && !lngInput.value) {
+            setTimeout(function() {
+                document.getElementById('searchBtn').click();
+            }, 500);
+        }
+        
+        // دالة مساعدة لإظهار الرسائل
+        function showMessage(message, type) {
+            var messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + type;
+            messageDiv.innerHTML = '<i class="fas fa-' + (type === 'success' ? 'check-circle' : 'exclamation-circle') + '"></i> ' + message;
+            messageDiv.style.marginBottom = '10px';
+            
+            var map = document.getElementById('map');
+            map.parentNode.insertBefore(messageDiv, map);
+            
+            setTimeout(function() {
+                messageDiv.remove();
+            }, 3000);
+        }
+        
+        // إضافة تنسيق لحقول الإدخال
+        const inputs = document.querySelectorAll('input[type="text"], input[type="number"]');
+        inputs.forEach(input => {
+            input.style.width = '100%';
+            input.style.padding = '10px';
+            input.style.border = '1px solid #ddd';
+            input.style.borderRadius = '5px';
+            input.style.fontSize = '14px';
+            input.style.transition = 'border-color 0.3s';
+            input.style.textAlign = 'right';
+            
+            input.addEventListener('focus', function() {
+                this.style.borderColor = '#dc3545';
+                this.style.outline = 'none';
+            });
+            
+            input.addEventListener('blur', function() {
+                this.style.borderColor = '#ddd';
+            });
+        });
+        
+        // التحقق من النموذج قبل الإرسال
+        document.getElementById('cityForm').addEventListener('submit', function(e) {
+            if (!latInput.value || !lngInput.value) {
+                if (!confirm('لم يتم تحديد إحداثيات. هل تريد المتابعة بدون إحداثيات؟')) {
+                    e.preventDefault();
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

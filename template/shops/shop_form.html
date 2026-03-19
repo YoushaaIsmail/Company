@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - نظام تذاكر الشاحنات{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-store"></i>
+        {{ title }}
+    </h1>
+    <a href="{% url 'app:shop_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-right"></i>
+        العودة للقائمة
+    </a>
+</div>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">
+        <h2>
+            <i class="fas fa-{% if button_text == 'إضافة' %}plus-circle{% else %}edit{% endif %}"></i> 
+            {{ title }}
+        </h2>
+    </div>
+    
+    <form method="POST" class="shop-form" novalidate>
+        {% csrf_token %}
+        
+        <div style="padding: 30px;">
+            <!-- Display non-field errors -->
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Name Field -->
+            <div class="form-group {% if form.name.errors %}has-error{% endif %}">
+                <label for="{{ form.name.id_for_label }}" class="form-label">
+                    <i class="fas fa-store"></i> {{ form.name.label }}
+                    <span class="required-star">*</span>
+                </label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <div class="error-message">
+                    {% for error in form.name.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small class="help-text">أدخل اسم المتجر (مثال: المتجر الصيانة الذهبية)</small>
+            </div>
+            
+            <!-- Phone Numbers Field -->
+            <div class="form-group {% if form.phone_numbers_input.errors %}has-error{% endif %}">
+                <label for="{{ form.phone_numbers_input.id_for_label }}" class="form-label">
+                    <i class="fas fa-phone"></i> {{ form.phone_numbers_input.label }}
+                    <span class="required-star">*</span>
+                </label>
+                {{ form.phone_numbers_input }}
+                {% if form.phone_numbers_input.errors %}
+                <div class="error-message">
+                    {% for error in form.phone_numbers_input.errors %}
+                    <p><i class="fas fa-exclamation-circle"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <small class="help-text">{{ form.phone_numbers_input.help_text }}</small>
+            </div>
+            
+            <!-- Hidden phone_numbers field -->
+            {{ form.phone_numbers }}
+            
+            <!-- Example -->
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h4 style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px; color: #28a745;">
+                    <i class="fas fa-lightbulb"></i>
+                    مثال:
+                </h4>
+                <div style="background: #e9ecef; padding: 10px; border-radius: 5px; direction: ltr; text-align: left;">
+                    0501234567<br>
+                    0112345678<br>
+                    0555555555
+                </div>
+                <small class="help-text" style="margin-top: 10px;">كل رقم في سطر منفصل، أرقام فقط (7-15 رقم)</small>
+            </div>
+            
+            <!-- Quick Tips -->
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h4 style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px; color: #17a2b8;">
+                    <i class="fas fa-info-circle"></i>
+                    نصائح سريعة:
+                </h4>
+                <ul style="list-style: none; padding-right: 20px;">
+                    <li style="margin-bottom: 5px;">✓ اسم المتجر يجب أن يكون فريداً (لا يمكن التكرار)</li>
+                    <li style="margin-bottom: 5px;">✓ يجب إدخال رقم هاتف واحد على الأقل</li>
+                    <li style="margin-bottom: 5px;">✓ الأرقام يجب أن تحتوي على أرقام فقط (7-15 رقم)</li>
+                    <li>✓ يمكن إدخال عدة أرقام، كل رقم في سطر منفصل</li>
+                </ul>
+            </div>
+            
+            <!-- Recent Shops (عند الإضافة) -->
+            {% if button_text == 'إضافة' and recent_shops %}
+            <div style="margin: 20px 0;">
+                <h4 style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px; color: #6c757d;">
+                    <i class="fas fa-history"></i>
+                    آخر المتجر المضافة:
+                </h4>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    {% for shop in recent_shops %}
+                    <span class="badge badge-info" style="padding: 8px 12px;">{{ shop.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Form Buttons -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {{ button_text }}
+                </button>
+                <a href="{% url 'app:shop_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i>
+                    إلغاء
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .form-group {
+        margin-bottom: 25px;
+    }
+    
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    
+    .required-star {
+        color: #dc3545;
+        margin-right: 3px;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s;
+        background: #fff;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #28a745;
+        box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+    }
+    
+    textarea.form-control {
+        font-family: monospace;
+        font-size: 14px;
+        direction: ltr;
+        text-align: left;
+    }
+    
+    .help-text {
+        display: block;
+        margin-top: 5px;
+        color: #666;
+        font-size: 12px;
+    }
+    
+    .has-error .form-control {
+        border-color: #dc3545;
+        background-color: #fff8f8;
+    }
+    
+    .error-message {
+        margin-top: 5px;
+        color: #dc3545;
+        font-size: 13px;
+    }
+    
+    .error-message p {
+        margin: 2px 0;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .alert {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .alert-danger {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #f0f0f0;
+    }
+    
+    .badge-info {
+        background: #e0f7fa;
+        color: #0097a7;
+        font-size: 13px;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .card {
+        animation: fadeIn 0.5s ease;
+    }
+    
+    @media (max-width: 768px) {
+        .form-actions {
+            flex-direction: column;
+        }
+        
+        .form-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}

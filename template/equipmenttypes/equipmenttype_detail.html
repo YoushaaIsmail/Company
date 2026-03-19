@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ equipmenttype.name }} - تفاصيل نوع قطع الغيار{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tools"></i>
+        {{ equipmenttype.name }}
+    </h1>
+    <div style="display: flex; gap: 10px;">
+        <a href="{% url 'app:equipmenttype_update' equipmenttype.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:equipmenttype_delete' equipmenttype.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+        <a href="{% url 'app:equipmenttype_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-tag"></i> اسم نوع قطع الغيار</h3>
+        <div class="number">{{ equipmenttype.name }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-balance-scale"></i> الوحدة</h3>
+        <div class="number">{{ equipmenttype.Unite }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-calculator"></i> نوع الحساب</h3>
+        <div class="number">
+            {% if equipmenttype.Counttype == 'Time' %}
+            <span class="badge badge-primary">وقت</span>
+            {% else %}
+            <span class="badge badge-success">مسافة</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .info-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .info-table th {
+        text-align: right;
+        padding: 12px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        width: 200px;
+    }
+    
+    .info-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+    
+    .info-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    @media (max-width: 768px) {
+        .info-table th {
+            width: 120px;
+        }
+    }
+</style>
+{% endblock %}

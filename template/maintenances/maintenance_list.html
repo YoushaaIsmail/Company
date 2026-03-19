@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}سجلات الصيانة - نظام تذاكر الشاحنات{% endblock %}
+
+{% block extra_css %}
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+    .select2-container--default .select2-selection--single {
+        height: 45px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 8px;
+    }
+    .filter-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .date-range {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    @media (max-width: 768px) {
+        .date-range {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tools"></i>
+        سجلات الصيانة
+        <small class="text-muted">({{ total_count }})</small>
+    </h1>
+    <a href="{% url 'app:maintenance_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i>
+        إضافة سجل صيانة جديد
+    </a>
+</div>
+
+<!-- Search and Filter Form -->
+<div class="filter-card">
+    <form method="GET" action="{% url 'app:maintenance_list' %}" id="filterForm">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px;">
+            <!-- Search -->
+            <div>
+                <label style="display: block; margin-bottom: 5px; color: #666;">
+                    <i class="fas fa-search"></i> بحث
+                </label>
+                <input type="text" 
+                       name="search" 
+                       class="search-input" 
+                       placeholder="رقم السيارة - الاسم - القطعة..." 
+                       value="{{ search_query }}">
+            </div>
+            
+            <!-- Date From -->
+            <div>
+                <label style="display: block; margin-bottom: 5px; color: #666;">
+                    <i class="fas fa-calendar-alt"></i> من تاريخ
+                </label>
+                <input type="date" name="date_from" class="search-input" value="{{ date_from }}">
+            </div>
+            
+            <!-- Date To -->
+            <div>
+                <label style="display: block; margin-bottom: 5px; color: #666;">
+                    <i class="fas fa-calendar-alt"></i> إلى تاريخ
+                </label>
+                <input type="date" name="date_to" class="search-input" value="{{ date_to }}">
+            </div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px;">
+            <!-- Car Filter -->
+            <div>
+                <label style="display: block; margin-bottom: 5px; color: #666;">
+                    <i class="fas fa-truck"></i> السيارة
+                </label>
+                <select name="car" class="search-input select2-filter">
+                    <option value="">كل السيارات</option>
+                    {% for car in cars %}
+                    <option value="{{ car.id }}" {% if car_filter == car.id|stringformat:"s" %}selected{% endif %}>
+                        {{ car.name }} - {{ car.plate_number }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Equipment Filter -->
+            <div>
+                <label style="display: block; margin-bottom: 5px; color: #666;">
+                    <i class="fas fa-cog"></i> المعدة
+                </label>
+                <select name="equipment" class="search-input select2-filter">
+                    <option value="">كل المعدات</option>
+                    {% for equipment in equipments %}
+                    <option value="{{ equipment.id }}" {% if equipment_filter == equipment.id|stringformat:"s" %}selected{% endif %}>
+                        {{ equipment.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Part Filter -->
+            <div>
+                <label style="display: block; margin-bottom: 5px; color: #666;">
+                    <i class="fas fa-car-side"></i> قطعة الغيار
+                </label>
+                <select name="part" class="search-input select2-filter">
+                    <option value="">كل القطع</option>
+                    {% for part in parts %}
+                    <option value="{{ part.id }}" {% if part_filter == part.id|stringformat:"s" %}selected{% endif %}>
+                        {{ part.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 10px; justify-content: flex-start;">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-filter"></i>
+                تطبيق الفلتر
+            </button>
+            <a href="{% url 'app:maintenance_list' %}" class="btn btn-secondary">
+                <i class="fas fa-times"></i>
+                إلغاء الفلتر
+            </a>
+            <a href="{% url 'app:maintenance_report' %}" class="btn btn-info">
+                <i class="fas fa-chart-bar"></i>
+                تقرير الصيانة
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-calendar-day"></i> صيانة اليوم</h3>
+        <div class="number">{{ today_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-calendar-week"></i> هذا الأسبوع</h3>
+        <div class="number">{{ this_week_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-calendar-alt"></i> هذا الشهر</h3>
+        <div class="number">{{ this_month_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-wrench"></i> إجمالي الصيانة</h3>
+        <div class="number">{{ total_count }}</div>
+    </div>
+</div>
+
+<!-- Maintenance Table -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> قائمة سجلات الصيانة</h2>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th><i class="fas fa-calendar"></i> التاريخ</th>
+                    <th><i class="fas fa-truck"></i> السيارة</th>
+                    <th><i class="fas fa-cog"></i> المعدة</th>
+                    <th><i class="fas fa-car-side"></i> قطعة الغيار</th>
+                    <th><i class="fas fa-cogs"></i> الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in page_obj %}
+                <tr>
+                    <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
+                    <td>
+                        <span class="badge badge-primary">{{ item.date|date:"Y-m-d" }}</span>
+                    </td>
+                    <td>
+                        <strong>{{ item.Car.name }}</strong>
+                        <br>
+                        <small class="text-muted">{{ item.Car.plate_number }}</small>
+                    </td>
+                    <td>{{ item.Equipment.name }}</td>
+                    <td>
+                        <span class="badge badge-info">{{ item.partCar.name }}</span>
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <a href="{% url 'app:maintenance_detail' item.pk %}" 
+                               class="btn btn-info btn-sm"
+                               title="عرض التفاصيل">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'app:maintenance_update' item.pk %}" 
+                               class="btn btn-warning btn-sm"
+                               title="تعديل">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'app:maintenance_delete' item.pk %}" 
+                               class="btn btn-danger btn-sm"
+                               title="حذف">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="fas fa-tools"></i>
+                            <h3>لا توجد سجلات صيانة</h3>
+                            <p>لم يتم إضافة أي سجلات صيانة بعد. يمكنك إضافة سجل جديد من خلال زر "إضافة سجل صيانة جديد"</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if car_filter %}&car={{ car_filter }}{% endif %}{% if equipment_filter %}&equipment={{ equipment_filter }}{% endif %}{% if part_filter %}&part={{ part_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-double-right"></i>
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if car_filter %}&car={{ car_filter }}{% endif %}{% if equipment_filter %}&equipment={{ equipment_filter }}{% endif %}{% if part_filter %}&part={{ part_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-right"></i>
+        </a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-link active">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if car_filter %}&car={{ car_filter }}{% endif %}{% if equipment_filter %}&equipment={{ equipment_filter }}{% endif %}{% if part_filter %}&part={{ part_filter }}{% endif %}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if car_filter %}&car={{ car_filter }}{% endif %}{% if equipment_filter %}&equipment={{ equipment_filter }}{% endif %}{% if part_filter %}&part={{ part_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-left"></i>
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if car_filter %}&car={{ car_filter }}{% endif %}{% if equipment_filter %}&equipment={{ equipment_filter }}{% endif %}{% if part_filter %}&part={{ part_filter }}{% endif %}" class="page-link">
+            <i class="fas fa-angle-double-left"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Select2 JS -->
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('.select2-filter').select2({
+            width: '100%',
+            language: {
+                noResults: function() {
+                    return "لا توجد نتائج";
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

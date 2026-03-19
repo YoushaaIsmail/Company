@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ equipment.name }} - تفاصيل قطع الغيار{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tractor"></i>
+        {{ equipment.name }}
+    </h1>
+    <div style="display: flex; gap: 10px;">
+        <a href="{% url 'app:equipment_update' equipment.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:equipment_delete' equipment.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+        <a href="{% url 'app:equipment_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-tag"></i> اسم قطع الغيار</h3>
+        <div class="number">{{ equipment.name }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-cube"></i> الموديل</h3>
+        <div class="number">{{ equipment.model }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-tools"></i> نوع قطع الغيار</h3>
+        <div class="number">
+            <span class="badge badge-info">{{ equipment.type.name }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-info-circle"></i> معلومات إضافية</h2>
+    </div>
+    <div style="padding: 20px;">
+        <table class="info-table">
+            <tr>
+                <th>عدد مرات الاستخدام للتنبيه:</th>
+                <td>
+                    <span class="badge badge-warning" style="font-size: 16px;">{{ equipment.CounttoNotif }}</span>
+                </td>
+            </tr>
+            <tr>
+                <th>عدد مرات الاستخدام للتغيير:</th>
+                <td>
+                    <span class="badge badge-primary" style="font-size: 16px;">{{ equipment.CounttoChange }}</span>
+                </td>
+            </tr>
+            <tr>
+                <th>حالة التنبيه:</th>
+                <td>
+                    {% if equipment.CounttoNotif > 0 %}
+                    <span class="badge badge-success">مفعل</span>
+                    {% else %}
+                    <span class="badge badge-secondary">غير مفعل</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>تاريخ الإضافة:</th>
+                <td>{{ equipment.created_at|date:"Y-m-d H:i"|default:"--" }}</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<style>
+    .info-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .info-table th {
+        text-align: right;
+        padding: 12px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        width: 250px;
+    }
+    
+    .info-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+    
+    .info-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    @media (max-width: 768px) {
+        .info-table th {
+            width: 150px;
+        }
+    }
+</style>
+{% endblock %}

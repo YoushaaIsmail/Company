@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تفاصيل الصيانة - {{ maintenance.Car.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="fas fa-tools"></i>
+        تفاصيل سجل الصيانة
+    </h1>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'app:maintenance_update' maintenance.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i>
+            تعديل
+        </a>
+        <a href="{% url 'app:maintenance_delete' maintenance.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i>
+            حذف
+        </a>
+        <a href="{% url 'app:maintenance_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3><i class="fas fa-calendar-alt"></i> تاريخ الصيانة</h3>
+        <div class="number" style="font-size: 20px;">{{ maintenance.date|date:"Y-m-d" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-clock"></i> اليوم</h3>
+        <div class="number" style="font-size: 18px;">{{ maintenance.date|date:"l" }}</div>
+    </div>
+    <div class="stat-card">
+        <h3><i class="fas fa-hashtag"></i> رقم السجل</h3>
+        <div class="number">#{{ maintenance.id }}</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <!-- Car Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-truck" style="color: #17a2b8;"></i> معلومات السيارة</h2>
+        </div>
+        <div style="padding: 20px;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <i class="fas fa-truck" style="font-size: 48px; color: #17a2b8;"></i>
+            </div>
+            <table class="info-table">
+                <tr>
+                    <th>الاسم:</th>
+                    <td><strong>{{ maintenance.Car.name }}</strong></td>
+                </tr>
+                <tr>
+                    <th>رقم اللوحة:</th>
+                    <td><span class="badge badge-primary">{{ maintenance.Car.plate_number }}</span></td>
+                </tr>
+                <tr>
+                    <th>الموديل:</th>
+                    <td>{{ maintenance.Car.model|default:"--" }}</td>
+                </tr>
+                <tr>
+                    <th colspan="2" style="text-align: center;">
+                        <a href="{% url 'app:maintenance_by_car' maintenance.Car.id %}" class="btn btn-info btn-sm">
+                            <i class="fas fa-history"></i>
+                            عرض كل صيانات هذه السيارة
+                        </a>
+                    </th>
+                </tr>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Equipment Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-cog" style="color: #28a745;"></i> معلومات المعدة</h2>
+        </div>
+        <div style="padding: 20px;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <i class="fas fa-cog" style="font-size: 48px; color: #28a745;"></i>
+            </div>
+            <table class="info-table">
+                <tr>
+                    <th>الاسم:</th>
+                    <td><strong>{{ maintenance.Equipment.name }}</strong></td>
+                </tr>
+                <tr>
+                    <th>الموديل:</th>
+                    <td>{{ maintenance.Equipment.model|default:"--" }}</td>
+                </tr>
+                <tr>
+                    <th>النوع:</th>
+                    <td><span class="badge badge-info">{{ maintenance.Equipment.type.name }}</span></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Part Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-car-side" style="color: #ffc107;"></i> قطعة الغيار</h2>
+        </div>
+        <div style="padding: 20px;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <i class="fas fa-car-side" style="font-size: 48px; color: #ffc107;"></i>
+            </div>
+            <table class="info-table">
+                <tr>
+                    <th>الاسم:</th>
+                    <td><strong>{{ maintenance.partCar.name }}</strong></td>
+                </tr>
+                <tr>
+                    <th colspan="2" style="text-align: center;">
+                        <a href="{% url 'app:maintenance_by_part' maintenance.partCar.id %}" class="btn btn-warning btn-sm">
+                            <i class="fas fa-history"></i>
+                            عرض كل صيانات هذه القطعة
+                        </a>
+                    </th>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Related Maintenance Records -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- Same Car Maintenance -->
+    {% if car_maintenances %}
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-history"></i> صيانات سابقة لنفس السيارة</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>المعدة</th>
+                        <th>القطعة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in car_maintenances %}
+                    <tr>
+                        <td>{{ m.date|date:"Y-m-d" }}</td>
+                        <td>{{ m.Equipment.name }}</td>
+                        <td>{{ m.partCar.name }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Same Part Maintenance -->
+    {% if part_maintenances %}
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-history"></i> صيانات سابقة لنفس القطعة</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>السيارة</th>
+                        <th>المعدة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in part_maintenances %}
+                    <tr>
+                        <td>{{ m.date|date:"Y-m-d" }}</td>
+                        <td>{{ m.Car.name }}</td>
+                        <td>{{ m.Equipment.name }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .info-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .info-table th {
+        text-align: right;
+        padding: 10px;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        width: 120px;
+    }
+    
+    .info-table td {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+    
+    .info-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    @media (max-width: 768px) {
+        .info-table th {
+            width: 100px;
+        }
+    }
+</style>
+{% endblock %}

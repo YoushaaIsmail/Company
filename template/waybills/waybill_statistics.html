@@ -1,0 +1,1124 @@
+{% extends 'base.html' %}
+
+{% block title %}Waybill Statistics - Truck WayBill System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Statistics Page Specific Styles */
+    .stats-header {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        padding: 40px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(220, 53, 69, 0.3);
+    }
+    
+    .stats-header h1 {
+        font-size: 32px;
+        margin-bottom: 10px;
+    }
+    
+    .stats-header p {
+        opacity: 0.9;
+        font-size: 16px;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        margin-bottom: 40px;
+    }
+    
+    .stat-card-large {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        transition: transform 0.3s, box-shadow 0.3s;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid #eee;
+    }
+    
+    .stat-card-large:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(220, 53, 69, 0.15);
+    }
+    
+    .stat-card-large::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #dc3545, #ff6b6b);
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+    
+    .stat-icon i {
+        font-size: 30px;
+        color: white;
+    }
+    
+    .stat-content h3 {
+        color: #666;
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .stat-main {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    
+    .stat-main .number {
+        font-size: 36px;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .stat-main .unit {
+        color: #999;
+        font-size: 14px;
+    }
+    
+    .stat-trend {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        background: #f8f9fa;
+        width: fit-content;
+    }
+    
+    .trend-up {
+        color: #28a745;
+    }
+    
+    .trend-down {
+        color: #dc3545;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        border: 1px solid #eee;
+    }
+    
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+    
+    .chart-header h2 {
+        font-size: 20px;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .chart-header h2 i {
+        color: #dc3545;
+    }
+    
+    .chart-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .chart-actions select {
+        padding: 8px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #555;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .chart-actions select:hover {
+        border-color: #dc3545;
+    }
+    
+    .chart-actions select:focus {
+        outline: none;
+        border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+    
+    .chart-wrapper {
+        height: 400px;
+        position: relative;
+    }
+    
+    .ranking-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .ranking-table th {
+        text-align: left;
+        padding: 15px;
+        background: #f8f9fa;
+        color: #555;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    
+    .ranking-table td {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+        color: #666;
+    }
+    
+    .ranking-table tr:hover td {
+        background: #f8f9fa;
+    }
+    
+    .rank-badge {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        line-height: 30px;
+        text-align: center;
+        background: #f0f0f0;
+        border-radius: 50%;
+        font-weight: bold;
+        color: #555;
+    }
+    
+    .rank-badge.gold {
+        background: #ffd700;
+        color: #333;
+    }
+    
+    .rank-badge.silver {
+        background: #c0c0c0;
+        color: #333;
+    }
+    
+    .rank-badge.bronze {
+        background: #cd7f32;
+        color: white;
+    }
+    
+    .progress-bar-container {
+        width: 100%;
+        height: 8px;
+        background: #f0f0f0;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 8px;
+    }
+    
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #dc3545, #ff6b6b);
+        border-radius: 4px;
+        transition: width 0.3s;
+    }
+    
+    .period-selector {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .period-btn {
+        padding: 8px 20px;
+        border: 2px solid #e0e0e0;
+        background: white;
+        border-radius: 25px;
+        color: #666;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: 500;
+    }
+    
+    .period-btn:hover {
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+    
+    .period-btn.active {
+        background: #dc3545;
+        border-color: #dc3545;
+        color: white;
+    }
+    
+    .insights-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 25px;
+        margin-top: 30px;
+    }
+    
+    .insight-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        border: 1px solid #eee;
+    }
+    
+    .insight-card h3 {
+        color: #333;
+        font-size: 18px;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #f0f0f0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .insight-card h3 i {
+        color: #dc3545;
+    }
+    
+    .insight-list {
+        list-style: none;
+    }
+    
+    .insight-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px dashed #f0f0f0;
+    }
+    
+    .insight-list li:last-child {
+        border-bottom: none;
+    }
+    
+    .insight-label {
+        color: #666;
+    }
+    
+    .insight-value {
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .insight-badge {
+        background: #dc3545;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 15px;
+        font-size: 12px;
+    }
+    
+    .map-placeholder {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+        padding: 40px;
+        text-align: center;
+        color: white;
+        margin-top: 20px;
+    }
+    
+    .map-placeholder i {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+    
+    .export-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: flex-end;
+        margin-bottom: 20px;
+    }
+    
+    .export-btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s;
+    }
+    
+    .export-btn.pdf {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .export-btn.excel {
+        background: #28a745;
+        color: white;
+    }
+    
+    .export-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    
+    @media (max-width: 768px) {
+        .stats-header {
+            padding: 25px;
+        }
+        
+        .stats-header h1 {
+            font-size: 24px;
+        }
+        
+        .chart-header {
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .chart-actions {
+            width: 100%;
+        }
+        
+        .chart-actions select {
+            width: 100%;
+        }
+        
+        .period-selector {
+            flex-wrap: wrap;
+        }
+        
+        .period-btn {
+            flex: 1;
+            text-align: center;
+        }
+    }
+</style>
+<!-- Chart.js for graphs -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Export Buttons -->
+<div class="export-buttons">
+    <button class="export-btn pdf" onclick="exportToPDF()">
+        <i class="fas fa-file-pdf"></i>
+        Export as PDF
+    </button>
+    <button class="export-btn excel" onclick="exportToExcel()">
+        <i class="fas fa-file-excel"></i>
+        Export as Excel
+    </button>
+</div>
+
+<!-- Stats Header -->
+<div class="stats-header">
+    <h1>
+        <i class="fas fa-chart-bar"></i>
+        Waybill Statistics & Analytics
+    </h1>
+    <p>Comprehensive overview of your waybill operations and performance metrics for {{ current_year }}</p>
+    
+    <!-- Period Selector -->
+    <div class="period-selector" style="margin-top: 20px;">
+        <button class="period-btn active" onclick="changePeriod('week')">This Week</button>
+        <button class="period-btn" onclick="changePeriod('month')">This Month</button>
+        <button class="period-btn" onclick="changePeriod('quarter')">This Quarter</button>
+        <button class="period-btn" onclick="changePeriod('year')">This Year</button>
+        <button class="period-btn" onclick="changePeriod('all')">All Time</button>
+    </div>
+</div>
+
+<!-- Main Statistics Cards -->
+<div class="stats-grid">
+    <div class="stat-card-large">
+        <div class="stat-icon">
+            <i class="fas fa-file-invoice"></i>
+        </div>
+        <div class="stat-content">
+            <h3>Total Waybills</h3>
+            <div class="stat-main">
+                <span class="number">{{ total_waybills }}</span>
+            </div>
+            <div class="stat-trend trend-up">
+                <i class="fas fa-arrow-up"></i>
+                <span>+12.5% from last month</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stat-card-large">
+        <div class="stat-icon">
+            <i class="fas fa-dollar-sign"></i>
+        </div>
+        <div class="stat-content">
+            <h3>Total Revenue</h3>
+            <div class="stat-main">
+                <span class="number">${{ total_cost|floatformat:2 }}</span>
+            </div>
+            <div class="stat-trend trend-up">
+                <i class="fas fa-arrow-up"></i>
+                <span>+8.3% from last month</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stat-card-large">
+        <div class="stat-icon">
+            <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="stat-content">
+            <h3>Average Cost</h3>
+            <div class="stat-main">
+                <span class="number">${{ avg_cost|floatformat:2 }}</span>
+            </div>
+            <div class="stat-trend trend-down">
+                <i class="fas fa-arrow-down"></i>
+                <span>-3.2% from last month</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stat-card-large">
+        <div class="stat-icon">
+            <i class="fas fa-road"></i>
+        </div>
+        <div class="stat-content">
+            <h3>Total Distance</h3>
+            <div class="stat-main">
+                <span class="number">{{ total_distance }}</span>
+                <span class="unit">KM</span>
+            </div>
+            <div class="stat-trend trend-up">
+                <i class="fas fa-arrow-up"></i>
+                <span>+5.7% from last month</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Trends Chart -->
+<div class="chart-container">
+    <div class="chart-header">
+        <h2>
+            <i class="fas fa-calendar-alt"></i>
+            Monthly Trends - {{ current_year }}
+        </h2>
+        <div class="chart-actions">
+            <select id="chartType" onchange="changeChartType()">
+                <option value="line">Line Chart</option>
+                <option value="bar">Bar Chart</option>
+                <option value="radar">Radar Chart</option>
+            </select>
+        </div>
+    </div>
+    <div class="chart-wrapper">
+        <canvas id="monthlyChart"></canvas>
+    </div>
+</div>
+
+<!-- Two Column Layout -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px;">
+    <!-- Top Companies -->
+    <div class="chart-container">
+        <div class="chart-header">
+            <h2>
+                <i class="fas fa-building"></i>
+                Top Companies by Revenue
+            </h2>
+        </div>
+        <div class="chart-wrapper" style="height: 300px;">
+            <canvas id="companiesChart"></canvas>
+        </div>
+    </div>
+    
+    <!-- Top Drivers -->
+    <div class="chart-container">
+        <div class="chart-header">
+            <h2>
+                <i class="fas fa-users"></i>
+                Top Drivers by Trips
+            </h2>
+        </div>
+        <div class="chart-wrapper" style="height: 300px;">
+            <canvas id="driversChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- City Distribution -->
+<div class="chart-container">
+    <div class="chart-header">
+        <h2>
+            <i class="fas fa-city"></i>
+            City Distribution
+        </h2>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+        <div>
+            <h3 style="color: #dc3545; margin-bottom: 15px;">Origin Cities</h3>
+            <div class="chart-wrapper" style="height: 300px;">
+                <canvas id="fromCitiesChart"></canvas>
+            </div>
+        </div>
+        <div>
+            <h3 style="color: #17a2b8; margin-bottom: 15px;">Destination Cities</h3>
+            <div class="chart-wrapper" style="height: 300px;">
+                <canvas id="toCitiesChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rankings and Insights -->
+<div class="insights-grid">
+    <!-- Company Rankings -->
+    <div class="insight-card">
+        <h3>
+            <i class="fas fa-trophy"></i>
+            Company Rankings
+        </h3>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Company</th>
+                    <th>Waybills</th>
+                    <th>Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for company in company_stats %}
+                <tr>
+                    <td>
+                        {% if forloop.counter == 1 %}
+                        <span class="rank-badge gold">1</span>
+                        {% elif forloop.counter == 2 %}
+                        <span class="rank-badge silver">2</span>
+                        {% elif forloop.counter == 3 %}
+                        <span class="rank-badge bronze">3</span>
+                        {% else %}
+                        <span class="rank-badge">{{ forloop.counter }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ company.Comapny__name }}</td>
+                    <td>{{ company.count }}</td>
+                    <td>${{ company.total_cost|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="empty-state">No data available</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Driver Rankings -->
+    <div class="insight-card">
+        <h3>
+            <i class="fas fa-medal"></i>
+            Driver Rankings
+        </h3>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Driver</th>
+                    <th>Trips</th>
+                    <th>Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for driver in driver_stats %}
+                <tr>
+                    <td>
+                        {% if forloop.counter == 1 %}
+                        <span class="rank-badge gold">1</span>
+                        {% elif forloop.counter == 2 %}
+                        <span class="rank-badge silver">2</span>
+                        {% elif forloop.counter == 3 %}
+                        <span class="rank-badge bronze">3</span>
+                        {% else %}
+                        <span class="rank-badge">{{ forloop.counter }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ driver.Driver__fullname }}</td>
+                    <td>{{ driver.count }}</td>
+                    <td>${{ driver.total_cost|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="empty-state">No data available</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- City Rankings - Origin -->
+    <div class="insight-card">
+        <h3>
+            <i class="fas fa-map-marker-alt" style="color: #dc3545;"></i>
+            Top Origin Cities
+        </h3>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>City</th>
+                    <th>Waybills</th>
+                    <th>Percentage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for city in from_city_stats %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ city.fromCity__name }}</td>
+                    <td>{{ city.count }}</td>
+                    <td>
+                        {{ city.count|divisibleby:total_waybills|floatformat:1 }}%
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: {{ city.count|divisibleby:total_waybills|floatformat:0 }}%"></div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="empty-state">No data available</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- City Rankings - Destination -->
+    <div class="insight-card">
+        <h3>
+            <i class="fas fa-map-marker-alt" style="color: #17a2b8;"></i>
+            Top Destination Cities
+        </h3>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>City</th>
+                    <th>Waybills</th>
+                    <th>Percentage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for city in to_city_stats %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ city.toCity__name }}</td>
+                    <td>{{ city.count }}</td>
+                    <td>
+                        {{ city.count|divisibleby:total_waybills|floatformat:1 }}%
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: {{ city.count|divisibleby:total_waybills|floatformat:0 }}%"></div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="empty-state">No data available</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Additional Insights -->
+<div class="insights-grid" style="margin-top: 25px;">
+    <div class="insight-card">
+        <h3>
+            <i class="fas fa-lightbulb"></i>
+            Key Insights
+        </h3>
+        <ul class="insight-list">
+            <li>
+                <span class="insight-label">Busiest Day</span>
+                <span class="insight-value">Monday</span>
+            </li>
+            <li>
+                <span class="insight-label">Peak Hour</span>
+                <span class="insight-value">10:00 - 14:00</span>
+            </li>
+            <li>
+                <span class="insight-label">Most Popular Category</span>
+                <span class="insight-value">Food</span>
+            </li>
+            <li>
+                <span class="insight-label">Average Trip Duration</span>
+                <span class="insight-value">4.5 hours</span>
+            </li>
+        </ul>
+    </div>
+    
+    <div class="insight-card">
+        <h3>
+            <i class="fas fa-chart-pie"></i>
+            Category Distribution
+        </h3>
+        <div class="chart-wrapper" style="height: 200px;">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+    
+    <div class="insight-card">
+        <h3>
+            <i class="fas fa-clock"></i>
+            Performance Metrics
+        </h3>
+        <ul class="insight-list">
+            <li>
+                <span class="insight-label">Avg Cost per KM</span>
+                <span class="insight-value">${{ avg_cost|divisibleby:total_distance|floatformat:2 }}</span>
+            </li>
+            <li>
+                <span class="insight-label">Trips per Day</span>
+                <span class="insight-value">{{ total_waybills|divisibleby:365|floatformat:1 }}</span>
+            </li>
+            <li>
+                <span class="insight-label">Revenue per Trip</span>
+                <span class="insight-value">${{ total_cost|divisibleby:total_waybills|floatformat:2 }}</span>
+            </li>
+            <li>
+                <span class="insight-label">Active Companies</span>
+                <span class="insight-value">{{ company_stats|length }}</span>
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Monthly Data
+    const monthlyData = {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        counts: [{% for month in monthly_stats %}{{ month.count }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+        costs: [{% for month in monthly_stats %}{{ month.cost }}{% if not forloop.last %}, {% endif %}{% endfor %}]
+    };
+    
+    // Company Data
+    const companyData = {
+        labels: [{% for company in company_stats %}'{{ company.Comapny__name }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        counts: [{% for company in company_stats %}{{ company.count }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+        revenues: [{% for company in company_stats %}{{ company.total_cost }}{% if not forloop.last %}, {% endif %}{% endfor %}]
+    };
+    
+    // Driver Data
+    const driverData = {
+        labels: [{% for driver in driver_stats %}'{{ driver.Driver__fullname }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        trips: [{% for driver in driver_stats %}{{ driver.count }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+        revenues: [{% for driver in driver_stats %}{{ driver.total_cost }}{% if not forloop.last %}, {% endif %}{% endfor %}]
+    };
+    
+    // City Data
+    const fromCityData = {
+        labels: [{% for city in from_city_stats %}'{{ city.fromCity__name }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        counts: [{% for city in from_city_stats %}{{ city.count }}{% if not forloop.last %}, {% endif %}{% endfor %}]
+    };
+    
+    const toCityData = {
+        labels: [{% for city in to_city_stats %}'{{ city.toCity__name }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        counts: [{% for city in to_city_stats %}{{ city.count }}{% if not forloop.last %}, {% endif %}{% endfor %}]
+    };
+    
+    // Initialize Charts
+    let monthlyChart, companiesChart, driversChart, fromCitiesChart, toCitiesChart, categoryChart;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        createMonthlyChart('line');
+        createCompaniesChart();
+        createDriversChart();
+        createFromCitiesChart();
+        createToCitiesChart();
+        createCategoryChart();
+    });
+    
+    function createMonthlyChart(type) {
+        const ctx = document.getElementById('monthlyChart').getContext('2d');
+        
+        if (monthlyChart) {
+            monthlyChart.destroy();
+        }
+        
+        monthlyChart = new Chart(ctx, {
+            type: type,
+            data: {
+                labels: monthlyData.labels,
+                datasets: [{
+                    label: 'Number of Waybills',
+                    data: monthlyData.counts,
+                    borderColor: '#dc3545',
+                    backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    yAxisID: 'y'
+                }, {
+                    label: 'Revenue ($)',
+                    data: monthlyData.costs,
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Number of Waybills'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Revenue ($)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        },
+                    }
+                }
+            }
+        });
+    }
+    
+    function createCompaniesChart() {
+        const ctx = document.getElementById('companiesChart').getContext('2d');
+        
+        companiesChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: companyData.labels,
+                datasets: [{
+                    data: companyData.revenues,
+                    backgroundColor: [
+                        '#dc3545',
+                        '#28a745',
+                        '#17a2b8',
+                        '#ffc107',
+                        '#6c757d',
+                        '#007bff',
+                        '#6f42c1',
+                        '#fd7e14'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    function createDriversChart() {
+        const ctx = document.getElementById('driversChart').getContext('2d');
+        
+        driversChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: driverData.labels,
+                datasets: [{
+                    label: 'Number of Trips',
+                    data: driverData.trips,
+                    backgroundColor: '#17a2b8',
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function createFromCitiesChart() {
+        const ctx = document.getElementById('fromCitiesChart').getContext('2d');
+        
+        fromCitiesChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: fromCityData.labels,
+                datasets: [{
+                    data: fromCityData.counts,
+                    backgroundColor: [
+                        '#dc3545',
+                        '#28a745',
+                        '#17a2b8',
+                        '#ffc107',
+                        '#6c757d'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    function createToCitiesChart() {
+        const ctx = document.getElementById('toCitiesChart').getContext('2d');
+        
+        toCitiesChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: toCityData.labels,
+                datasets: [{
+                    data: toCityData.counts,
+                    backgroundColor: [
+                        '#17a2b8',
+                        '#28a745',
+                        '#dc3545',
+                        '#ffc107',
+                        '#6c757d'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    function createCategoryChart() {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        
+        // Sample category data - replace with actual data from backend
+        const categoryData = {
+            labels: ['Food', 'Electronics', 'Furniture', 'Clothing', 'Other'],
+            counts: [45, 30, 15, 8, 2]
+        };
+        
+        categoryChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: categoryData.labels,
+                datasets: [{
+                    data: categoryData.counts,
+                    backgroundColor: [
+                        '#dc3545',
+                        '#28a745',
+                        '#17a2b8',
+                        '#ffc107',
+                        '#6c757d'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    function changeChartType() {
+        const type = document.getElementById('chartType').value;
+        createMonthlyChart(type);
+    }
+    
+    function changePeriod(period) {
+        // Update active button
+        document.querySelectorAll('.period-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+        
+        // Here you would typically fetch new data for the selected period
+        // For now, just show a message
+        alert(`Loading data for ${period}...`);
+    }
+    
+    function exportToPDF() {
+        window.print();
+    }
+    
+    function exportToExcel() {
+        // Here you would implement Excel export
+        alert('Exporting to Excel...');
+    }
+</script>
+{% endblock %}

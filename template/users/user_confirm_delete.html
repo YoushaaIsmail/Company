@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete User {{ delete_user.username }}{% endblock %}
+
+{% block content %}
+<div class="delete-container" style="max-width: 600px; margin: 0 auto;">
+    <div class="card" style="border-color: #dc3545;">
+        <div class="card-header" style="background: #dc3545; color: white;">
+            <h2><i class="fas fa-exclamation-triangle"></i> Confirm Deletion</h2>
+        </div>
+        
+        <div class="card-body text-center">
+            <i class="fas fa-user-circle" style="font-size: 64px; color: #dc3545; margin-bottom: 20px;"></i>
+            
+            <h3 style="margin-bottom: 15px;">Are you sure you want to delete this user?</h3>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <p><strong>Username:</strong> {{ delete_user.username }}</p>
+                <p><strong>Name:</strong> {{ delete_user.first_name }} {{ delete_user.last_name }}</p>
+                <p><strong>Email:</strong> {{ delete_user.email|default:"Not provided" }}</p>
+                <p><strong>Admin:</strong> {% if delete_user.is_admin %}Yes{% else %}No{% endif %}</p>
+                <p><strong>Status:</strong> {% if delete_user.is_active %}Active{% else %}Inactive{% endif %}</p>
+            </div>
+            
+            {% if total_waybills > 0 %}
+            <div class="message warning" style="margin-bottom: 25px;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Warning:</strong> This user has created {{ total_waybills }} waybill(s) 
+                ({{ waybills_count }} regular, {{ waybills_out_count }} out). 
+                These records will be affected but not deleted.
+            </div>
+            {% endif %}
+            
+            <form method="post">
+                {% csrf_token %}
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <a href="{% url 'app:user_detail' delete_user.pk %}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Yes, Delete User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
